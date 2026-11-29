@@ -1,7 +1,7 @@
 var MORNING_AFTER_FAJR_MIN = 20;var EVENING_AFTER_MAGHRIB_MIN = 0;var CATCHUP_MIN = 30;var BATCH = 30;var QURAN_AFTER_FAJR_MIN = 5;
 var QURAN_PAGES = 604;var QURAN_MSG_LIMIT = 3800;var QURAN_GIVEUP_MIN = 20;var QUIZ_AT_MIN = 16 * 60;var QUIZ_POINTS = 5;var QUIZ_FIRST_BONUS = 5;var QUIZ_WINDOW_H = 24;
 var QUIZ_MAX_ANSWER_LEN = 100;var LEADERBOARD_AT_MIN = 22 * 60;var TOMORROW_AT_MIN = 21 * 60 + 30;var LEADERBOARD_TOP = 10;var OWNER_USERNAME = "Youssefhekal";
-var LAT = 30.0444;var LON = 31.2357;var TZ_NAME = "Africa/Cairo";var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";var arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
+var VIDEO_AT_MIN = 14 * 60;var AUDIO_AT_MIN = 19 * 60;var MEDIA_MODE_TTL = 1800;var LAT = 30.0444;var LON = 31.2357;var TZ_NAME = "Africa/Cairo";var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";var arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 var MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];var monthKey = (t) => `${t.y}-${String(t.m).padStart(2, "0")}`;
 var rad = (d) => d * Math.PI / 180;var deg = (r) => r * 180 / Math.PI;var sin = (d) => Math.sin(rad(d));var cos = (d) => Math.cos(rad(d));var fix = (a, b) => {a -= b * Math.floor(a / b);
 return a < 0 ? a + b : a;};function julian(y, m, d) {if (m <= 2) {y -= 1;m += 12;} const A = Math.floor(y / 100);const B = 2 - A + Math.floor(A / 4);return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
@@ -18,7 +18,7 @@ if (diff < -12) diff += 24;return diff;} catch {return 2;}} function meccaNow(ms
 m: t.getUTCMonth() + 1, d: t.getUTCDate(), minutes: t.getUTCHours() * 60 + t.getUTCMinutes() + t.getUTCSeconds() / 60 };} function schedule(y, m, d, city, mo, eo) {const cc = cityOf(city);const t = prayerTimes(y, m, d, cc[2], cc[3]);const t0 = cc[0] === DEFAULT_CITY ? t : prayerTimes(y, m, d);if (mo === void 0) mo = MORNING_AFTER_FAJR_MIN;if (eo === void 0) eo = EVENING_AFTER_MAGHRIB_MIN;
 const ev = [{ id: "quran", at: t0.fajr + QURAN_AFTER_FAJR_MIN, kind: "quran" }, { id: "morning", at: t.fajr + mo, kind: "morning" }];
 ev.push({ id: "evening", at: t.maghrib + eo, kind: "evening" });ev.push({ id: "quiz", at: QUIZ_AT_MIN,
-kind: "quiz" });ev.push({ id: "tomorrow", at: TOMORROW_AT_MIN, kind: "tomorrow" });if (new Date(Date.UTC(y, m, 0)).getUTCDate() === d) {ev.push({ id: "leaderboard",
+kind: "quiz" });ev.push({ id: "tomorrow", at: TOMORROW_AT_MIN, kind: "tomorrow" });ev.push({ id: "video", at: VIDEO_AT_MIN, kind: "video" });ev.push({ id: "audio", at: AUDIO_AT_MIN, kind: "audio" });if (new Date(Date.UTC(y, m, 0)).getUTCDate() === d) {ev.push({ id: "leaderboard",
 at: LEADERBOARD_AT_MIN, kind: "leaderboard" });} return { times: t, events: ev.sort((a, b) => a.at - b.at) };}
 var DAYS_AR = ["الأحد", "الاثنين", "الثلاثاء",
 "الأربعاء", "الخميس", "الجمعة", "السبت"];function tomorrowText(n, city) {const cc = cityOf(city);const dt = new Date(n * 864e5);const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
@@ -30,7 +30,7 @@ headers: { "content-type": "application/json" }, body: JSON.stringify(body) });r
 text, ...extra });function timesText(p) {if (!p) p = normPrefs(null);const m = meccaNow(Date.now());const c = cityOf(p.city);const sch = schedule(m.y, m.m, m.d, p.city, p.mo, p.eo);const times = sch.times;const events = sch.events.filter((e) => !p.off.has(e.kind === "leaderboard" ? "quiz" : e.kind));const lines = [`🕌 مواعيد اليوم — ${c[1]} (بتوقيت القاهرة)\n`,
 `الفجر: ${clock(times.fajr)}`];for (const e of events) {if (e.kind === "quran") lines.push(`📖 صفحة القرآن: ${clock(e.at)}`);if (e.kind === "morning") lines.push(`🌅 أذكار الصباح: ${clock(e.at)}`);
 if (e.kind === "evening") lines.push(`🌙 أذكار المساء: ${clock(e.at)}`);
-if (e.kind === "quiz") lines.push(`🧠 سؤال اليوم: ${clock(e.at)}`);if (e.kind === "tomorrow") lines.push(`🕌 مواقيت بكرة: ${clock(e.at)}`);if (e.kind === "leaderboard") lines.push(`🏆 ترتيب أوائل الشهر: ${clock(e.at)}`);
+if (e.kind === "quiz") lines.push(`🧠 سؤال اليوم: ${clock(e.at)}`);if (e.kind === "video") lines.push(`🎬 فيديو اليوم: ${clock(e.at)}`);if (e.kind === "audio") lines.push(`🎧 مقطع صوتي: ${clock(e.at)}`);if (e.kind === "tomorrow") lines.push(`🕌 مواقيت بكرة: ${clock(e.at)}`);if (e.kind === "leaderboard") lines.push(`🏆 ترتيب أوائل الشهر: ${clock(e.at)}`);
 } lines.push(`العشاء: ${clock(times.isha)}`);lines.push("\nالمواعيد محسوبة بطريقة الهيئة المصرية العامة للمساحة، وممكن تختلف دقيقة أو اتنين عن التقويم الرسمي.");
 return lines.join("\n");} var ISTIGHFAR = "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ";var AYAT_KURSI = "اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ";
 var IKHLAS = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ * اللَّهُ الصَّمَدُ * لَمْ يَلِدْ وَلَمْ يُولَدْ * وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ";
@@ -156,13 +156,18 @@ var QUESTIONS = [["من هو أول من أسلم من الرجال الأحرا
 ["2.5", "ربع العشر", "اثنين ونص", "اثنين ونصف"]],["ما هو أول ما يُحاسب عليه العبد يوم القيامة من حقوق الله؟", "الصلاة", []],["كم عدد التكبيرات في صلاة الجنازة؟",
 "أربع تكبيرات", ["4", "اربعة", "اربع"]],["ما هو أول مسجد وُضع في الأرض؟", "المسجد الحرام", ["الحرام", "الكعبة"]]];
 var normAns = (s) => String(s).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[\u0640\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean).map((t) => t.length > 4 && t.startsWith("ال") ? t.slice(2) : t).join(" ");
-var ACCEPT = QUESTIONS.map(([, shown, alts]) => [shown, ...alts || []].map(normAns).filter(Boolean));function isCorrect(qid, text) {const t = " " + normAns(text) + " ";
+var BASE_QS = QUESTIONS.slice();var acceptOf = ([, shown, alts]) => [shown, ...alts || []].map(normAns).filter(Boolean);var ACCEPT = QUESTIONS.map(acceptOf);function isCorrect(qid, text) {const t = " " + normAns(text) + " ";
 return (ACCEPT[qid] || []).some((a) => t.includes(" " + a + " "));} function mulberry32(a) {return function () {a |= 0;a = a + 1831565813 | 0;let t = Math.imul(a ^ a >>> 15, 1 | a);
 t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;return ((t ^ t >>> 14) >>> 0) / 4294967296;};} function quizIdAt(k) {const N = QUESTIONS.length;const idx = [...Array(N).keys()];
 const rnd = mulberry32(Math.floor(k / N) * 7919 + 12345);for (let i = N - 1; i > 0; i--) {const j = Math.floor(rnd() * (i + 1));[idx[i], idx[j]] = [idx[j],
 idx[i]];} return idx[k % N];} async function quizDayFor(env, m, create) {const today = Math.floor(Date.UTC(m.y, m.m - 1, m.d) / 864e5);const read = () => env.DB.prepare("SELECT v FROM kv WHERE k='quiz_start'").first();
 let row = await read();if (!row) {if (!create) return 0;await env.DB.prepare("INSERT OR IGNORE INTO kv(k, v) VALUES('quiz_start', ?)").bind(String(today)).run();
-row = await read();} return Math.max(0, today - parseInt(row.v, 10));} function quizText(n, isChannel) {const qid = n % 1e3;const prev = Math.floor(n / 1e3) - 1;
+row = await read();} return Math.max(0, today - parseInt(row.v, 10));} async function quizQidFor(env, k) {const last = await env.DB.prepare("SELECT v FROM kv WHERE k='quiz_last'").first();
+let lastDay = null, lastQid = null;if (last) {try {const o = JSON.parse(last.v);lastDay = o.day;lastQid = o.qid;} catch {}}
+const prevQid = k > 0 ? (lastDay === k - 1 ? lastQid : quizIdAt(k - 1)) : null;const ov = await env.DB.prepare("SELECT v FROM kv WHERE k='quiz_override_next'").first();
+let qid;if (ov && Number.isInteger(parseInt(ov.v, 10)) && parseInt(ov.v, 10) >= 0 && parseInt(ov.v, 10) < QUESTIONS.length) {qid = parseInt(ov.v, 10);await env.DB.prepare("DELETE FROM kv WHERE k='quiz_override_next'").run();
+} else {qid = quizIdAt(k);} await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES('quiz_last', ?)").bind(JSON.stringify({ day: k, qid })).run();
+return qid + 1e3 * (prevQid !== null ? prevQid + 1 : 0);} function quizText(n, isChannel) {const qid = n % 1e3;const prev = Math.floor(n / 1e3) - 1;
 const lines = ["🧠 سؤال اليوم", "", QUESTIONS[qid][0], ""];lines.push(isChannel ? "💬 اكتب إجابتك في التعليقات (المناقشة) تحت المنشور ده 👇" : "💬 جاوب بالرد على الرسالة دي 👇");
 lines.push(`🏆 الإجابة الصح بـ ${arNum(QUIZ_POINTS)} نقاط، وأول واحد يجاوب صح بياخد ${arNum(QUIZ_FIRST_BONUS)} نقاط زيادة. وآخر الشهر بننزل ترتيب الأوائل.`);
 if (prev >= 0 && QUESTIONS[prev]) lines.push("", `💡 إجابة سؤال أمس: ${QUESTIONS[prev][1]}`);return lines.join("\n");} var MEDALS = ["🥇", "🥈", "🥉"];
@@ -187,38 +192,39 @@ if (!r.meta || !r.meta.changes) return;await send(env, m.chat.id, `✅ إجاب�
 allow_sending_without_reply: true } });} async function cmdTop(m, env) {let chatId = m.chat.id;const ch = await env.DB.prepare("SELECT chat_id FROM subs WHERE linked=? LIMIT 1").bind(chatId).first();
 if (ch) chatId = ch.chat_id;const month = monthKey(meccaNow(Date.now()));const rows = await standings(env, chatId, month, LEADERBOARD_TOP);if (!rows.length) return send(env, m.chat.id, "لسه مفيش حد جاوب صح الشهر ده. كن أول واحد! 🧠");
 return send(env, m.chat.id, boardText(rows, month, false));} async function textFor(env, kind, n, city) {if (kind === "quran") return fetchQuranPage(env, n);
-if (kind === "tomorrow") return [tomorrowText(n, city)];return azkarText(kind);} var schemaReady = false;async function ensureSchema(env) {if (schemaReady) return;
+if (kind === "tomorrow") return [tomorrowText(n, city)];if (kind === "broadcast") {const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`broadcast_text:${n}`).first();return row ? [row.v] : [];}
+return azkarText(kind);} var schemaReady = false;async function ensureSchema(env) {if (schemaReady) return;
 await env.DB.batch([env.DB.prepare("CREATE TABLE IF NOT EXISTS subs (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER UNIQUE, type TEXT, created INTEGER)"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS jobs (key TEXT PRIMARY KEY, kind TEXT, n INTEGER, cursor INTEGER DEFAULT 0, done INTEGER DEFAULT 0, created INTEGER)"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_posts (chat_id INTEGER, message_id INTEGER, qid INTEGER, qkey TEXT, created INTEGER, PRIMARY KEY(chat_id, message_id))"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS threads (group_id INTEGER, group_msg_id INTEGER, channel_id INTEGER, channel_msg_id INTEGER, created INTEGER, PRIMARY KEY(group_id, group_msg_id))"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS scores (chat_id INTEGER, user_id INTEGER, qkey TEXT, name TEXT, points INTEGER, month TEXT, ts INTEGER, PRIMARY KEY(chat_id, user_id, qkey))"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS quran_pages (page INTEGER PRIMARY KEY, data TEXT)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS custom_azkar (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, created INTEGER)"),
-env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_scores_month ON scores(chat_id, month)")]);const cols = (await env.DB.prepare("PRAGMA table_info(subs)").all()).results.map((c) => c.name);
+env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_scores_month ON scores(chat_id, month)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS media_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, method TEXT, field TEXT, file_id TEXT, caption TEXT, created INTEGER)")]);const cols = (await env.DB.prepare("PRAGMA table_info(subs)").all()).results.map((c) => c.name);
 for (const [name, type] of [["title", "TEXT"], ["username", "TEXT"], ["linked", "INTEGER"], ["city", "TEXT DEFAULT 'cairo'"], ["mo", "INTEGER DEFAULT 20"], ["eo", "INTEGER DEFAULT 0"], ["muted", "TEXT DEFAULT ''"]]) {if (!cols.includes(name)) await env.DB.prepare(`ALTER TABLE subs ADD COLUMN ${name} ${type}`).run();
 } schemaReady = true;}
 async function isSubscribed(env, chatId) {return !!await env.DB.prepare("SELECT id FROM subs WHERE chat_id=?").bind(chatId).first();
 } async function subscribe(env, chat) {const title = chat.title || [chat.first_name, chat.last_name].filter(Boolean).join(" ") || null;const linked = chat.linked_chat_id === void 0 ? null : chat.linked_chat_id;
 await env.DB.prepare("INSERT INTO subs(chat_id, type, created, title, username, linked) VALUES(?,?,?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET title=COALESCE(excluded.title, subs.title), username=COALESCE(excluded.username, subs.username), linked=COALESCE(excluded.linked, subs.linked)").bind(chat.id, chat.type, Math.floor(Date.now() / 1e3), title, chat.username || null, linked).run();
-} async function unsubscribe(env, chatId) {await env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(chatId).run();} async function processJob(env, job) {if (job.kind === "istighfar") {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();return;}const special = job.kind === "quiz" || job.kind === "leaderboard";
+} async function unsubscribe(env, chatId) {await env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(chatId).run();} async function processJob(env, job) {if (job.kind === "istighfar") {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();return;}const isMedia = job.kind === "video" || job.kind === "audio";let mediaItem = null;if (isMedia) {mediaItem = await mediaAt(env, job.kind, job.n);if (!mediaItem) {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();return;}}const special = job.kind === "quiz" || job.kind === "leaderboard" || isMedia;
 let texts = null;if (!special) {try {texts = await textFor(env, job.kind, job.n, jobFilter(job).city);} catch (e) {console.error("text error:", e);if (Date.now() / 1e3 - job.created > QURAN_GIVEUP_MIN * 60) {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();
 } return;}} const batch = Math.max(1, Math.floor(BATCH / (texts ? texts.length : 2)));const vf = jobFilter(job);const rows = (await env.DB.prepare(`SELECT id, chat_id, type FROM subs WHERE id > ?${vf.sql} ORDER BY id LIMIT ?`).bind(job.cursor, ...vf.args, batch).all()).results;
-const month = job.key.slice(0, 7);const dateKey = job.key.slice(0, 10);const posts = [];for (const r of rows) {let msgs = texts;if (job.kind === "quiz") msgs = [quizText(job.n, r.type === "channel")];
-else if (job.kind === "leaderboard") {msgs = await leaderboardMessages(env, r.chat_id, month);if (!msgs) continue;} for (const text of msgs) {const res = await send(env, r.chat_id, text);
+const month = job.key.slice(0, 7);const dateKey = job.key.slice(0, 10);const posts = [];for (const r of rows) {let msgs = texts;if (isMedia) msgs = [mediaItem];else if (job.kind === "quiz") msgs = [quizText(job.n, r.type === "channel")];
+else if (job.kind === "leaderboard") {msgs = await leaderboardMessages(env, r.chat_id, month);if (!msgs) continue;} for (const text of msgs) {const res = isMedia ? await sendMedia(env, r.chat_id, text) : await send(env, r.chat_id, text);
 if (!res.ok) {if (/blocked|chat not found|kicked|deactivated|not a member|forbidden|no rights|not enough rights/i.test(String(res.description))) {await unsubscribe(env, r.chat_id);
 } break;} if (job.kind === "quiz") {posts.push(env.DB.prepare("INSERT OR REPLACE INTO quiz_posts(chat_id, message_id, qid, qkey, created) VALUES(?,?,?,?,?)").bind(r.chat_id, res.result.message_id, job.n % 1e3, dateKey, Math.floor(Date.now() / 1e3)));
 }}} if (posts.length) await env.DB.batch(posts);const finished = rows.length < batch;const cursor = rows.length ? rows[rows.length - 1].id : job.cursor;
 await env.DB.prepare("UPDATE jobs SET cursor=?, done=? WHERE key=?").bind(cursor, finished ? 1 : 0, job.key).run();if (finished && job.kind === "quran") {await env.DB.prepare("UPDATE kv SET v=? WHERE k='quran_page' AND v=?").bind(String(job.n % QURAN_PAGES + 1), String(job.n)).run();
-}} async function tick(env) {await ensureSchema(env);const now = Date.now();const m = meccaNow(now);const dateKey = `${m.y}-${String(m.m).padStart(2, "0")}-${String(m.d).padStart(2, "0")}`;
+} if (finished && job.kind === "broadcast") {await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`broadcast_text:${job.n}`).run();}if (finished && isMedia) {await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES(?, ?)").bind(`media_pos:${job.kind}`, String(job.n)).run();}} async function tick(env) {await ensureSchema(env);await syncQuestions(env);const now = Date.now();const m = meccaNow(now);const dateKey = `${m.y}-${String(m.m).padStart(2, "0")}-${String(m.d).padStart(2, "0")}`;
 const variants = new Map([[`${DEFAULT_CITY}|${MORNING_AFTER_FAJR_MIN}|${EVENING_AFTER_MAGHRIB_MIN}`, normPrefs(null)]]);try {for (const r of (await env.DB.prepare("SELECT DISTINCT city, mo, eo FROM subs").all()).results) {const v = normPrefs(r);variants.set(`${v.city}|${v.mo}|${v.eo}`, v);}} catch (e) {console.error("variants error:", e);}
 const dueMap = new Map();for (const v of variants.values()) {const isDef = v.city === DEFAULT_CITY && v.mo === MORNING_AFTER_FAJR_MIN && v.eo === EVENING_AFTER_MAGHRIB_MIN;
-for (const e of schedule(m.y, m.m, m.d, v.city, v.mo, v.eo).events) {let vid = "";if (e.kind === "quiz" || e.kind === "leaderboard" || e.kind === "quran") {if (!isDef) continue;}
+for (const e of schedule(m.y, m.m, m.d, v.city, v.mo, v.eo).events) {let vid = "";if (e.kind === "quiz" || e.kind === "leaderboard" || e.kind === "quran" || e.kind === "video" || e.kind === "audio") {if (!isDef) continue;}
 else if (e.kind === "tomorrow") vid = v.city === DEFAULT_CITY ? "" : v.city;else if (e.kind === "morning") vid = v.city === DEFAULT_CITY && v.mo === MORNING_AFTER_FAJR_MIN ? "" : `${v.city}-${v.mo}`;
 else if (e.kind === "evening") vid = v.city === DEFAULT_CITY && v.eo === EVENING_AFTER_MAGHRIB_MIN ? "" : `${v.city}-${v.eo}`;
 if (!(m.minutes >= e.at && m.minutes < e.at + CATCHUP_MIN)) continue;const key = `${dateKey}:${e.id}${vid ? "@" + vid : ""}`;if (!dueMap.has(key)) dueMap.set(key, { ...e });}}
-const due = [...dueMap.entries()];if (due.length) {for (const [, e] of due) {if (e.kind === "quran") e.n = await quranPageFor(env, m, true);
+const due = [...dueMap.entries()];if (due.length) {for (const [, e] of due) {if (e.kind === "video" || e.kind === "audio") e.n = await mediaPosFor(env, e.kind);if (e.kind === "quran") e.n = await quranPageFor(env, m, true);
 if (e.kind === "tomorrow") e.n = Math.floor(Date.UTC(m.y, m.m - 1, m.d) / 864e5) + 1;if (e.kind === "quiz") {const k = await quizDayFor(env, m, true);
-e.n = quizIdAt(k) + 1e3 * (k > 0 ? quizIdAt(k - 1) + 1 : 0);}} await env.DB.batch(due.map(([key, e]) => env.DB.prepare("INSERT OR IGNORE INTO jobs(key, kind, n, created) VALUES(?,?,?,?)").bind(key, e.kind, e.n || 0, Math.floor(now / 1e3))));
+e.n = await quizQidFor(env, k);}} const ins = due.filter(([, e]) => !((e.kind === "video" || e.kind === "audio") && !e.n));if (ins.length) await env.DB.batch(ins.map(([key, e]) => env.DB.prepare("INSERT OR IGNORE INTO jobs(key, kind, n, created) VALUES(?,?,?,?)").bind(key, e.kind, e.n || 0, Math.floor(now / 1e3))));
 await env.DB.prepare("DELETE FROM jobs WHERE created < ?").bind(Math.floor(now / 1e3) - 3 * 86400).run();await env.DB.prepare("DELETE FROM quiz_posts WHERE created < ?").bind(Math.floor(now / 1e3) - 7 * 86400).run();
 await env.DB.prepare("DELETE FROM threads WHERE created < ?").bind(Math.floor(now / 1e3) - 7 * 86400).run();} const job = await env.DB.prepare("SELECT key, kind, n, cursor, created FROM jobs WHERE done=0 ORDER BY created LIMIT 1").first();
 if (job) await processJob(env, job);else await fillQuranLibrary(env, 10);}
@@ -246,6 +252,7 @@ for (const t of await fetchQuranPage(env, page)) await send(env, chat.id, t);} c
 } return;} case "top": return cmdTop(m, env);case "setpage": return cmdSetPage(m, env, arg);case "quranstatus": return cmdQuranStatus(m, env);case "skip": return cmdMoveQuran(m, env, arg, 1);
 case "back": return cmdMoveQuran(m, env, arg, -1);case "addzikr": return cmdAddZikr(m, env, arg);case "cancel": return cmdCancel(m, env);case "delzikr": return cmdDelZikr(m, env, arg);
 case "channels": return cmdChannels(m, env);case "addchannel": return cmdAddChannel(m, env, arg);case "removechannel": return cmdRemoveChannel(m, env, arg);
+case "changequestion": return cmdChangeQuestion(m, env, arg);case "addquestion": return cmdAddQuestion(m, env, arg);case "addvideo": return cmdStartMedia(m, env, "video");case "addaudio": return cmdStartMedia(m, env, "audio");case "listvideo": return cmdListMedia(m, env, "video");case "listaudio": return cmdListMedia(m, env, "audio");case "delvideo": return cmdDelMedia(m, env, "video", arg);case "delaudio": return cmdDelMedia(m, env, "audio", arg);case "editquestion": return cmdEditQuestion(m, env, arg);case "broadcast": return cmdBroadcast(m, env, arg);case "stats": return cmdStats(m, env);case "count": return cmdCount(m, env);
 case "menu": case "azkar": return sendMenu(env, chat.id);case "help": return send(env, chat.id, HELP, { reply_markup: MAIN_MENU });}} async function cmdSetPage(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, "اكتب الأمر ده في الخاص مع البوت. 🔒");
 if (!await isOwner(m, env)) return send(env, m.chat.id, "الأمر ده للمشرف بس. 🔒");const n = parseInt(String(arg).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 1632)), 10);
 if (!Number.isInteger(n) || n < 1 || n > QURAN_PAGES) {return send(env, m.chat.id, `اكتب الأمر كده:
@@ -275,10 +282,10 @@ const chunks = [];let cur = head;for (const l of lines) {if (cur.length + l.leng
 } async function discussionNote(env, ch) {const g = ch.linked_chat_id;if (!g) return "\n\n⚠️ القناة مفيهاش جروب مناقشة مربوط. سؤال اليوم بيتجاوب عليه في التعليقات، فاربط جروب من إعدادات القناة ← المناقشة.";
 const bm = await tg(env, "getChatMember", { chat_id: g, user_id: await getBotId(env) });if (!bm.ok || ["left", "kicked"].includes(bm.result.status)) {return "\n\n⚠️ ضيف البوت في جروب المناقشة وخليه أدمن، عشان يشوف الإجابات ويحسب النقط. 🧠";
 } if (!["administrator", "creator"].includes(bm.result.status)) {return "\n\n⚠️ البوت في جروب المناقشة بس مش أدمن. خليه أدمن عشان يشوف كل التعليقات ويحسب النقط. 🧠";
-} return "\n\n🧠 جروب المناقشة جاهز لسؤال اليوم ✅";} async function onMessage(m, env) {if (m.is_automatic_forward) return recordThread(m, env);if (!m.text) return;
-const cmd = /^\/([\w\u0600-\u06FF]+)(?:@(\w+))?(?:\s|$)/.exec(m.text);if (!cmd) {if (m.chat.type === "private" && await ownerTextAction(m, env)) return;if (!m.reply_to_message) {const w = m.text.trim().split(/\s+/);const en = AR_ALIAS[normAr(w[0])];const priv = m.chat.type === "private";if (en && (priv ? PLAIN_OK.has(en) || OWNER_PLAIN.has(en) && await isOwner(m, env) : w.length === 1 && GROUP_PLAIN.has(en))) return onCommand(en, m, env, w.slice(1).join(" "));}return handleAnswer(m, env);
+} return "\n\n🧠 جروب المناقشة جاهز لسؤال اليوم ✅";} async function onMessage(m, env) {if (m.is_automatic_forward) return recordThread(m, env);if (!m.text) return handleMedia(m, env);
+const cmd = /^\/([\w\u0600-\u06FF]+)(?:@(\w+))?(?:\s|$)/.exec(m.text);if (!cmd) {if (m.chat.type === "private" && (await mediaTextAction(m, env) || await ownerTextAction(m, env))) return;if (!m.reply_to_message) {const w = m.text.trim().split(/\s+/);const en = AR_ALIAS[normAr(w[0])];const priv = m.chat.type === "private";if (en && (priv ? PLAIN_OK.has(en) || OWNER_PLAIN.has(en) && await isOwner(m, env) : w.length === 1 && GROUP_PLAIN.has(en))) return onCommand(en, m, env, w.slice(1).join(" "));}return handleAnswer(m, env);
 } if (cmd[2]) {const me = await tg(env, "getMe");if (!me.ok || me.result.username.toLowerCase() !== cmd[2].toLowerCase()) return;} const arg = m.text.replace(/^\/[\w\u0600-\u06FF]+(?:@\w+)?\s*/, "");
-return onCommand(AR_ALIAS[normAr(cmd[1])] || cmd[1].toLowerCase(), m, env, arg);} async function handleUpdate(u, env) {await ensureSchema(env);if (u.message) return onMessage(u.message, env);
+return onCommand(AR_ALIAS[normAr(cmd[1])] || cmd[1].toLowerCase(), m, env, arg);} async function handleUpdate(u, env) {await ensureSchema(env);await syncQuestions(env);if (u.message) return onMessage(u.message, env);
 if (u.callback_query) return onCallback(u.callback_query, env);if (u.my_chat_member) {const st = u.my_chat_member.new_chat_member.status;if (st === "left" || st === "kicked") return unsubscribe(env, u.my_chat_member.chat.id);
 }}
 var index_default = { async fetch(request, env, ctx) {const url = new URL(request.url);if (url.pathname === "/setup") {if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {return new Response("forbidden", { status: 403 });
@@ -328,10 +335,87 @@ return true;} if (st.s === "text") {const r = await addCustomZikr(env, t, st.tit
 return true;} const why = { empty: "الذكر فاضي.", long: `الذكر طويل قوي (الحد ${CUSTOM_TEXT_MAX} حرف).`, max: `وصلت للحد الأقصى (${CUSTOM_MAX} ذكر). امسح ذكر الأول.`,
 dup: "الذكر ده مضاف قبل كده." }[r.reason];if (r.reason === "long" || r.reason === "empty") await setAwait(env, m.from.id, { s: "text", title: st.title });
 await send(env, m.chat.id, "⚠️ " + why + (r.reason === "long" || r.reason === "empty" ? "\nابعت نص تاني أو اكتب: الغاء" : ""));return true;} return false;
+} async function cmdChangeQuestion(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const n = parseInt(normDigits(arg), 10);if (!arg || !Number.isInteger(n) || n < 1 || n > QUESTIONS.length) {const lines = QUESTIONS.map((q, i) => `${i + 1}. ${q[0]}`);
+const head = "🧠 اختار رقم السؤال اللي عايز يتبعت بكرة، واكتب:\nتغيير_السؤال <الرقم>\n\n";const chunks = [];let cur = head;for (const l of lines) {if (cur.length + l.length + 1 > 3800) {chunks.push(cur);cur = "";
+} cur += (cur === head || !cur ? "" : "\n") + l;} chunks.push(cur);for (const c of chunks) await send(env, m.chat.id, c);return;}
+await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES('quiz_override_next', ?)").bind(String(n - 1)).run();
+return send(env, m.chat.id, `✅ تمام، سؤال بكرة هيبقى:\n«${QUESTIONS[n - 1][0]}»`);
+}
+async function syncQuestions(env) {try {const row = await env.DB.prepare("SELECT v FROM kv WHERE k='custom_qs'").first();const o = row ? JSON.parse(row.v) : {};
+QUESTIONS.length = 0;QUESTIONS.push(...BASE_QS, ...o.add || []);for (const [i, q] of Object.entries(o.edit || {})) {if (QUESTIONS[Number(i)]) QUESTIONS[Number(i)] = q;}
+ACCEPT = QUESTIONS.map(acceptOf);} catch (e) {console.error("syncQuestions error:", e);}}
+async function loadCustomQs(env) {const row = await env.DB.prepare("SELECT v FROM kv WHERE k='custom_qs'").first();try {const o = row ? JSON.parse(row.v) : {};return { add: o.add || [], edit: o.edit || {} };} catch {return { add: [], edit: {} };}}
+function parseQuestionArg(arg) {const p = String(arg || "").split("|").map((x) => x.trim());if (p.length < 2 || !p[0] || !p[1]) return null;if (p[0].length > 300 || p[1].length > QUIZ_MAX_ANSWER_LEN || !normAns(p[1])) return null;
+const alts = (p[2] || "").split(/[،,]/).map((x) => x.trim()).filter(Boolean).slice(0, 10);return [p[0], p[1], alts];}
+var Q_FORMAT = "الصيغة:\n<السؤال> | <الإجابة> | <إجابات بديلة مقبولة (اختياري، بينهم فاصلة)>";
+async function cmdAddQuestion(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const q = parseQuestionArg(arg);if (!q) return send(env, m.chat.id, `➕ إضافة سؤال جديد\n\n${Q_FORMAT}\n\nمثال:\nإضافة_سؤال من هو الخليفة الأول؟ | أبو بكر الصديق | ابو بكر، الصديق`);
+const o = await loadCustomQs(env);o.add.push(q);await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES('custom_qs', ?)").bind(JSON.stringify(o)).run();await syncQuestions(env);
+return send(env, m.chat.id, `✅ اتضاف السؤال برقم ${arNum(QUESTIONS.length)}:\n«${q[0]}»\nالإجابة: ${q[1]}\n\nلو عايزه يتبعت بكرة اكتب:\nتغيير_السؤال ${QUESTIONS.length}`);}
+async function cmdEditQuestion(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const parts = String(arg || "").split("|");const n = parseInt(normDigits(parts[0]), 10);
+if (!Number.isInteger(n) || n < 1 || n > QUESTIONS.length) return send(env, m.chat.id, `✏️ تعديل سؤال موجود\n\nاكتب رقم السؤال وبعده الجديد:\nتعديل_سؤال <الرقم> | <السؤال> | <الإجابة> | <بدائل اختياري>\n\nأرقام الأسئلة بتلاقيها في أمر: تغيير_السؤال`);
+if (parts.length < 3) {const cur = QUESTIONS[n - 1];return send(env, m.chat.id, `السؤال ${arNum(n)} حاليًا:\n«${cur[0]}»\nالإجابة: ${cur[1]}${cur[2] && cur[2].length ? "\nبدائل: " + cur[2].join("، ") : ""}\n\nعشان تغيّره ابعت:\nتعديل_سؤال ${n} | السؤال الجديد | الإجابة | بدائل`);}
+const q = parseQuestionArg(parts.slice(1).join("|"));if (!q) return send(env, m.chat.id, `⚠️ الصيغة مش مظبوطة.\n${Q_FORMAT}`);
+const o = await loadCustomQs(env);o.edit[String(n - 1)] = q;await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES('custom_qs', ?)").bind(JSON.stringify(o)).run();await syncQuestions(env);
+return send(env, m.chat.id, `✅ اتغيّر السؤال رقم ${arNum(n)}:\n«${q[0]}»\nالإجابة: ${q[1]}`);}
+var MEDIA_LABEL = { video: "فيديو", audio: "مقطع صوتي" };
+function mediaOf(m, kind) {const d = m.document;const mime = d && d.mime_type || "";
+if (kind === "video") {if (m.video) return { method: "sendVideo", field: "video", file_id: m.video.file_id };if (m.video_note) return { method: "sendVideoNote", field: "video_note", file_id: m.video_note.file_id };if (d && /^video\//.test(mime)) return { method: "sendDocument", field: "document", file_id: d.file_id };}
+else {if (m.audio) return { method: "sendAudio", field: "audio", file_id: m.audio.file_id };if (m.voice) return { method: "sendVoice", field: "voice", file_id: m.voice.file_id };if (d && /^audio\//.test(mime)) return { method: "sendDocument", field: "document", file_id: d.file_id };}
+return null;}
+async function getMediaMode(env, chatId) {const r = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`media_mode:${chatId}`).first();if (!r) return null;const [kind, ts] = String(r.v).split("|");
+if (!MEDIA_LABEL[kind] || Date.now() / 1e3 - Number(ts) > MEDIA_MODE_TTL) return null;return kind;}
+var setMediaMode = (env, chatId, kind) => env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES(?, ?)").bind(`media_mode:${chatId}`, `${kind}|${Math.floor(Date.now() / 1e3)}`).run();
+async function mediaCount(env, kind) {const c = await env.DB.prepare("SELECT COUNT(*) AS c FROM media_queue WHERE kind=?").bind(kind).first();return c ? c.c : 0;}
+async function mediaPosFor(env, kind) {if (!await mediaCount(env, kind)) return 0;const r = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`media_pos:${kind}`).first();return (r ? parseInt(r.v, 10) || 0 : 0) + 1;}
+async function mediaAt(env, kind, n) {const c = await mediaCount(env, kind);if (!c) return null;return env.DB.prepare("SELECT method, field, file_id, caption FROM media_queue WHERE kind=? ORDER BY id LIMIT 1 OFFSET ?").bind(kind, (n - 1) % c).first();}
+function sendMedia(env, chatId, it) {const body = { chat_id: chatId, [it.field]: it.file_id };if (it.caption && it.method !== "sendVideoNote") body.caption = it.caption;return tg(env, it.method, body);}
+async function cmdStartMedia(m, env, kind) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+await setMediaMode(env, m.chat.id, kind);const n = await mediaCount(env, kind);
+return send(env, m.chat.id, `➕ إضافة ${MEDIA_LABEL[kind]} للقايمة (دلوقتي فيها ${arNum(n)})\n\nابعت أو حوّل ${kind === "video" ? "الفيديوهات" : "المقاطع الصوتية"} هنا واحد ورا التاني، وأي وصف تكتبه معاها بيتبعت معاها.\nولما تخلص اكتب: تم\n\nبيتبعت واحد كل يوم بالترتيب، ولما القايمة تخلص بيرجع من الأول.`);}
+async function handleMedia(m, env) {if (m.chat.type !== "private" || !m.from) return;const kind = await getMediaMode(env, m.chat.id);if (!kind) return;if (!await isOwner(m, env)) return;
+const md = mediaOf(m, kind);if (!md) return send(env, m.chat.id, `ابعت ${kind === "video" ? "فيديو" : "مقطع صوتي"} بس، أو اكتب: تم`);
+await env.DB.prepare("INSERT INTO media_queue(kind, method, field, file_id, caption, created) VALUES(?,?,?,?,?,?)").bind(kind, md.method, md.field, md.file_id, String(m.caption || "").slice(0, 1000), Math.floor(Date.now() / 1e3)).run();
+await setMediaMode(env, m.chat.id, kind);return send(env, m.chat.id, `✅ اتحفظ — في القايمة ${arNum(await mediaCount(env, kind))}. ابعت اللي بعده أو اكتب: تم`);}
+async function mediaTextAction(m, env) {const kind = await getMediaMode(env, m.chat.id);if (!kind) return false;if (!await isOwner(m, env)) return false;
+if (!/^\s*(?:تم|خلاص|انتهيت|الغاء|إلغاء|الغي|إلغي)\s*$/.test(m.text)) return false;await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`media_mode:${m.chat.id}`).run();
+await send(env, m.chat.id, `✅ تمام، في القايمة ${arNum(await mediaCount(env, kind))} ${MEDIA_LABEL[kind]}. هيتبعت واحد كل يوم.`);return true;}
+async function cmdListMedia(m, env, kind) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const rows = (await env.DB.prepare("SELECT caption FROM media_queue WHERE kind=? ORDER BY id").bind(kind).all()).results;if (!rows.length) return send(env, m.chat.id, `القايمة فاضية. اكتب ${kind === "video" ? "إضافة_فيديو" : "إضافة_صوت"} وابعت الملفات.`);
+const pr = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`media_pos:${kind}`).first();const next = (pr ? parseInt(pr.v, 10) || 0 : 0) % rows.length;
+const head = `${kind === "video" ? "🎬 الفيديوهات" : "🎧 المقاطع الصوتية"} (${arNum(rows.length)}) — ▶️ الجاي هو اللي عليه السهم\nللحذف: ${kind === "video" ? "حذف_فيديو" : "حذف_صوت"} <الرقم>\n\n`;
+const lines = rows.map((r, i) => `${i === next ? "▶️ " : ""}${i + 1}. ${(r.caption || "(من غير وصف)").replace(/\s+/g, " ").slice(0, 50)}`);let cur = head;const chunks = [];
+for (const l of lines) {if (cur.length + l.length + 1 > 3800) {chunks.push(cur);cur = "";} cur += (cur === head || !cur ? "" : "\n") + l;} chunks.push(cur);for (const c of chunks) await send(env, m.chat.id, c);}
+async function cmdDelMedia(m, env, kind, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const n = parseInt(normDigits(arg), 10);const cmdName = kind === "video" ? "حذف_فيديو" : "حذف_صوت";if (!Number.isInteger(n) || n < 1) return send(env, m.chat.id, `اكتب الأمر كده:\n${cmdName} <الرقم>\n\nالأرقام بتلاقيها في: ${kind === "video" ? "الفيديوهات" : "الصوتيات"}`);
+const row = await env.DB.prepare("SELECT id FROM media_queue WHERE kind=? ORDER BY id LIMIT 1 OFFSET ?").bind(kind, n - 1).first();if (!row) return send(env, m.chat.id, "مفيش عنصر بالرقم ده.");
+await env.DB.prepare("DELETE FROM media_queue WHERE id=?").bind(row.id).run();return send(env, m.chat.id, `🗑️ اتمسح رقم ${arNum(n)}. باقي ${arNum(await mediaCount(env, kind))}.`);}
+async function cmdBroadcast(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const text = String(arg || "").trim();if (!text) return send(env, m.chat.id, "اكتب الأمر كده:\nبث نص الرسالة اللي عايز تبعتها لكل المشتركين");
+const id = Date.now();await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES(?, ?)").bind(`broadcast_text:${id}`, text).run();
+await env.DB.prepare("INSERT OR IGNORE INTO jobs(key, kind, n, created) VALUES(?,?,?,?)").bind(`bcast-${id}`, "broadcast", id, Math.floor(Date.now() / 1e3)).run();
+const total = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM subs").first()) || { c: 0 }).c;
+return send(env, m.chat.id, `✅ هيتبعت لـ ${total} مشترك (خاص/جروبات/قنوات) على دفعات. 📤`);
+} async function cmdStats(m, env) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const counts = (await env.DB.prepare("SELECT type, COUNT(*) AS c FROM subs GROUP BY type").all()).results;const by = Object.fromEntries(counts.map((r) => [r.type, r.c]));
+const groups = (by.group || 0) + (by.supergroup || 0);const total = counts.reduce((s, r) => s + r.c, 0);const month = monthKey(meccaNow(Date.now()));
+const ms = await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS u, COUNT(*) AS a, COALESCE(SUM(points),0) AS p FROM scores WHERE month=?").bind(month).first();
+const as_ = await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS u, COUNT(*) AS a FROM scores").first();
+const azkarCount = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM custom_azkar").first()) || { c: 0 }).c;const qs = await quranLibraryStatus(env);
+const lines = ["📊 إحصائيات البوت", "", `👤 خاص: ${by.private || 0}`, `👥 جروبات: ${groups}`, `📢 قنوات: ${by.channel || 0}`, `➕ الإجمالي: ${total}`, "",
+`🧠 سؤال اليوم الشهر ده: ${ms.a} إجابة صح من ${ms.u} شخص (${ms.p} نقطة)`, `🧠 إجمالي كل الوقت: ${as_.a} إجابة صح من ${as_.u} شخص`, "",
+`⭐ أذكار مضافة يدويًا: ${azkarCount}`, `📚 مكتبة القرآن: ${qs.pages}/${QURAN_PAGES} صفحة، ${qs.ayahs}/${QURAN_TOTAL_AYAHS} آية`].join("\n");
+return send(env, m.chat.id, lines);
+} async function cmdCount(m, env) {if (m.chat.type !== "private") return send(env, m.chat.id, PRIVATE_ONLY);if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
+const counts = (await env.DB.prepare("SELECT type, COUNT(*) AS c FROM subs GROUP BY type").all()).results;const by = Object.fromEntries(counts.map((r) => [r.type, r.c]));
+const groups = (by.group || 0) + (by.supergroup || 0);
+return send(env, m.chat.id, `👤 المستخدمين: ${arNum(by.private || 0)}\n👥 المجموعات: ${arNum(groups)}`);
 } async function cmdCancel(m, env) {if (m.from) await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`await_add:${m.from.id}`).run();return send(env, m.chat.id, "تم الإلغاء. ✅");
 } var DEFAULT_CITY = "cairo";
 var CITIES = [["cairo", "القاهرة", 30.0444, 31.2357], ["alex", "الإسكندرية", 31.2001, 29.9187], ["mansoura", "المنصورة", 31.0409, 31.3785], ["tanta", "طنطا", 30.7865, 31.0004], ["ismailia", "الإسماعيلية", 30.5965, 32.2715], ["suez", "السويس", 29.9668, 32.5498], ["portsaid", "بورسعيد", 31.2653, 32.3019], ["arish", "العريش", 31.1316, 33.7984], ["sharm", "شرم الشيخ", 27.9158, 34.33], ["hurghada", "الغردقة", 27.2579, 33.8116], ["fayoum", "الفيوم", 29.3084, 30.8428], ["minya", "المنيا", 28.1099, 30.7503], ["asyut", "أسيوط", 27.1783, 31.1859], ["sohag", "سوهاج", 26.5591, 31.6948], ["luxor", "الأقصر", 25.6872, 32.6396], ["aswan", "أسوان", 24.0889, 32.8998]];
-var SET_KINDS = [["quran", "📖 ورد القرآن"], ["morning", "🌅 أذكار الصباح"], ["evening", "🌙 أذكار المساء"], ["quiz", "🧠 سؤال اليوم"], ["tomorrow", "🕌 مواقيت بكرة"]];
+var SET_KINDS = [["quran", "📖 ورد القرآن"], ["morning", "🌅 أذكار الصباح"], ["evening", "🌙 أذكار المساء"], ["quiz", "🧠 سؤال اليوم"], ["tomorrow", "🕌 مواقيت بكرة"], ["video", "🎬 فيديو اليوم"], ["audio", "🎧 مقطع صوتي"]];
 var MORNING_OPTS = [0, 10, 20, 30, 45, 60];var EVENING_OPTS = [0, 15, 30, 45, 60];
 var morningLabel = (v) => v === 0 ? "مع الفجر مباشرة" : `بعد الفجر بـ ${arNum(v)} دقيقة`;
 var eveningLabel = (v) => v === 0 ? "مع المغرب مباشرة" : `بعد المغرب بـ ${arNum(v)} دقيقة`;
@@ -369,7 +453,7 @@ else if (act === "e" && val !== void 0 && EVENING_OPTS.includes(Number(val))) {a
 const p = await getPrefs(env, chatId);let v;if (act === "c" && val === void 0) v = cityMenuView(p);else if ((act === "m" || act === "e") && val === void 0) v = timeMenuView(p, act);else v = settingsView(p);
 return editOrSend(env, msg, v.text, v.markup);}
 var normAr = (t) => String(t || "").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ئ/g, "ي").replace(/ؤ/g, "و").trim();
-var AR_CMDS = { stop: ["إيقاف"], times: ["مواقيت", "مواعيد"], quran: ["قرآن", "ورد"], test: ["تجربة", "اختبار"], settings: ["إعدادات"], top: ["ترتيب", "المتصدرين"], menu: ["قايمة", "قائمة", "منيو"], azkar: ["أذكار"], help: ["مساعدة", "تعليمات"], setpage: ["تحديد_صفحة"], quranstatus: ["حالة_القرآن"], skip: ["تخطي"], back: ["ارجاع_صفحة"], addzikr: ["إضافة_ذكر"], delzikr: ["حذف_ذكر"], cancel: ["إلغاء"], channels: ["القنوات"], addchannel: ["إضافة_قناة"], removechannel: ["حذف_قناة"] };
+var AR_CMDS = { stop: ["إيقاف"], times: ["مواقيت", "مواعيد"], quran: ["قرآن", "ورد"], test: ["تجربة", "اختبار"], settings: ["إعدادات"], top: ["ترتيب", "المتصدرين"], menu: ["قايمة", "قائمة", "منيو"], azkar: ["أذكار"], help: ["مساعدة", "تعليمات"], setpage: ["تحديد_صفحة"], quranstatus: ["حالة_القرآن"], skip: ["تخطي"], back: ["ارجاع_صفحة"], addzikr: ["إضافة_ذكر"], delzikr: ["حذف_ذكر"], cancel: ["إلغاء"], channels: ["القنوات"], addchannel: ["إضافة_قناة"], removechannel: ["حذف_قناة"], changequestion: ["تغيير_السؤال"], addquestion: ["إضافة_سؤال"], addvideo: ["إضافة_فيديو"], addaudio: ["إضافة_صوت"], listvideo: ["الفيديوهات"], listaudio: ["الصوتيات"], delvideo: ["حذف_فيديو"], delaudio: ["حذف_صوت"], editquestion: ["تعديل_سؤال"], broadcast: ["بث"], stats: ["إحصائيات"], count: ["عدد"] };
 var AR_ALIAS = {};for (const [en, list] of Object.entries(AR_CMDS)) for (const a of list) AR_ALIAS[normAr(a)] = en;
-var PLAIN_OK = new Set(["stop", "times", "quran", "test", "settings", "top", "menu", "azkar", "help", "addchannel", "removechannel"]);var OWNER_PLAIN = new Set(["setpage", "skip", "back", "addzikr", "delzikr", "channels", "quranstatus", "cancel"]);var GROUP_PLAIN = new Set(["times", "top", "menu"]);
+var PLAIN_OK = new Set(["stop", "times", "quran", "test", "settings", "top", "menu", "azkar", "help", "addchannel", "removechannel"]);var OWNER_PLAIN = new Set(["setpage", "skip", "back", "addzikr", "delzikr", "channels", "quranstatus", "cancel", "changequestion", "addvideo", "addaudio", "listvideo", "listaudio", "delvideo", "delaudio", "addquestion", "editquestion", "broadcast", "stats", "count"]);var GROUP_PLAIN = new Set(["times", "top", "menu"]);
 var entry_default = index_default;export default entry_default;
