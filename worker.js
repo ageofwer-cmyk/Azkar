@@ -1,4 +1,4 @@
-var ISTIGHFAR_COUNT = 5;var MORNING_AFTER_FAJR_MIN = 20;var EVENING_AFTER_MAGHRIB_MIN = 0;var CATCHUP_MIN = 30;var BATCH = 30;var QURAN_AFTER_FAJR_MIN = 5;
+var MORNING_AFTER_FAJR_MIN = 20;var EVENING_AFTER_MAGHRIB_MIN = 0;var CATCHUP_MIN = 30;var BATCH = 30;var QURAN_AFTER_FAJR_MIN = 5;
 var QURAN_PAGES = 604;var QURAN_MSG_LIMIT = 3800;var QURAN_GIVEUP_MIN = 20;var QUIZ_AT_MIN = 16 * 60;var QUIZ_POINTS = 5;var QUIZ_FIRST_BONUS = 5;var QUIZ_WINDOW_H = 24;
 var QUIZ_MAX_ANSWER_LEN = 100;var LEADERBOARD_AT_MIN = 22 * 60;var TOMORROW_AT_MIN = 21 * 60 + 30;var LEADERBOARD_TOP = 10;var OWNER_USERNAME = "Youssefhekal";
 var LAT = 30.0444;var LON = 31.2357;var TZ_NAME = "Africa/Cairo";var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";var arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -7,30 +7,29 @@ var rad = (d) => d * Math.PI / 180;var deg = (r) => r * 180 / Math.PI;var sin = 
 return a < 0 ? a + b : a;};function julian(y, m, d) {if (m <= 2) {y -= 1;m += 12;} const A = Math.floor(y / 100);const B = 2 - A + Math.floor(A / 4);return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
 } function sunPosition(jd) {const D = jd - 2451545;const g = fix(357.529 + 0.98560028 * D, 360);const q = fix(280.459 + 0.98564736 * D, 360);const L = fix(q + 1.915 * sin(g) + 0.02 * sin(2 * g), 360);
 const e = 23.439 - 36e-8 * D;const RA = fix(deg(Math.atan2(cos(e) * sin(L), cos(L))) / 15, 24);let eqt = q / 15 - RA;if (eqt > 12) eqt -= 24;if (eqt < -12) eqt += 24;
-return { decl: deg(Math.asin(sin(e) * sin(L))), eqt };} function prayerTimes(y, m, d) {const jd = julian(y, m, d) - LON / (15 * 24);const noon = (t) => fix(12 - sunPosition(jd + t).eqt, 24);
-const angleTime = (angle, t, ccw) => {const decl = sunPosition(jd + t).decl;const v = (-sin(angle) - sin(decl) * sin(LAT)) / (cos(decl) * cos(LAT));const h = deg(Math.acos(Math.max(-1, Math.min(1, v)))) / 15;
-return noon(t) + (ccw ? -h : h);};const shift = tzOffset(Date.UTC(y, m - 1, d, 12)) - LON / 15;const fajr = angleTime(19.5, 5 / 24, true) + shift;const sunrise = angleTime(0.833, 6 / 24, true) + shift;
+return { decl: deg(Math.asin(sin(e) * sin(L))), eqt };} function prayerTimes(y, m, d, lat, lon) {if (lat === void 0) lat = LAT;if (lon === void 0) lon = LON;const jd = julian(y, m, d) - lon / (15 * 24);const noon = (t) => fix(12 - sunPosition(jd + t).eqt, 24);
+const angleTime = (angle, t, ccw) => {const decl = sunPosition(jd + t).decl;const v = (-sin(angle) - sin(decl) * sin(lat)) / (cos(decl) * cos(lat));const h = deg(Math.acos(Math.max(-1, Math.min(1, v)))) / 15;
+return noon(t) + (ccw ? -h : h);};const shift = tzOffset(Date.UTC(y, m - 1, d, 12)) - lon / 15;const fajr = angleTime(19.5, 5 / 24, true) + shift;const sunrise = angleTime(0.833, 6 / 24, true) + shift;
 const maghrib = angleTime(0.833, 18 / 24, false) + shift;const isha = angleTime(17.5, 18 / 24, false) + shift;const dhuhr = noon(12 / 24) + shift;const asrDecl = sunPosition(jd + 15 / 24).decl;
-const asrAngle = -deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(LAT - asrDecl))))));const asr = angleTime(asrAngle, 15 / 24, false) + shift;return { fajr: fajr * 60,
+const asrAngle = -deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(lat - asrDecl))))));const asr = angleTime(asrAngle, 15 / 24, false) + shift;return { fajr: fajr * 60,
 sunrise: sunrise * 60, dhuhr: dhuhr * 60, asr: asr * 60, maghrib: maghrib * 60, isha: isha * 60 };} function tzOffset(ms) {try {const d = new Date(ms);
 let diff = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ_NAME, hour: "numeric", hourCycle: "h23" }).format(d)) - d.getUTCHours();if (diff > 12) diff -= 24;
 if (diff < -12) diff += 24;return diff;} catch {return 2;}} function meccaNow(ms) {const t = new Date(ms + tzOffset(ms) * 36e5);return { y: t.getUTCFullYear(),
-m: t.getUTCMonth() + 1, d: t.getUTCDate(), minutes: t.getUTCHours() * 60 + t.getUTCMinutes() + t.getUTCSeconds() / 60 };} function schedule(y, m, d) {const t = prayerTimes(y, m, d);
-const ev = [{ id: "quran", at: t.fajr + QURAN_AFTER_FAJR_MIN, kind: "quran" }, { id: "morning", at: t.fajr + MORNING_AFTER_FAJR_MIN, kind: "morning" }];
-const span = t.isha - t.fajr;for (let i = 1; i <= ISTIGHFAR_COUNT; i++) {ev.push({ id: `istighfar${i}`, at: t.fajr + span * i / (ISTIGHFAR_COUNT + 1),
-kind: "istighfar", n: i });} ev.push({ id: "evening", at: t.maghrib + EVENING_AFTER_MAGHRIB_MIN, kind: "evening" });ev.push({ id: "quiz", at: QUIZ_AT_MIN,
+m: t.getUTCMonth() + 1, d: t.getUTCDate(), minutes: t.getUTCHours() * 60 + t.getUTCMinutes() + t.getUTCSeconds() / 60 };} function schedule(y, m, d, city, mo, eo) {const cc = cityOf(city);const t = prayerTimes(y, m, d, cc[2], cc[3]);const t0 = cc[0] === DEFAULT_CITY ? t : prayerTimes(y, m, d);if (mo === void 0) mo = MORNING_AFTER_FAJR_MIN;if (eo === void 0) eo = EVENING_AFTER_MAGHRIB_MIN;
+const ev = [{ id: "quran", at: t0.fajr + QURAN_AFTER_FAJR_MIN, kind: "quran" }, { id: "morning", at: t.fajr + mo, kind: "morning" }];
+ev.push({ id: "evening", at: t.maghrib + eo, kind: "evening" });ev.push({ id: "quiz", at: QUIZ_AT_MIN,
 kind: "quiz" });ev.push({ id: "tomorrow", at: TOMORROW_AT_MIN, kind: "tomorrow" });if (new Date(Date.UTC(y, m, 0)).getUTCDate() === d) {ev.push({ id: "leaderboard",
 at: LEADERBOARD_AT_MIN, kind: "leaderboard" });} return { times: t, events: ev.sort((a, b) => a.at - b.at) };}
 var DAYS_AR = ["الأحد", "الاثنين", "الثلاثاء",
-"الأربعاء", "الخميس", "الجمعة", "السبت"];function tomorrowText(n) {const dt = new Date(n * 864e5);const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
-const t = prayerTimes(y, m, d);const lines = [`🕌 مواقيت الصلاة بكرة — ${DAYS_AR[dt.getUTCDay()]} ${arNum(d)} ${MONTHS_AR[m - 1]}`, "", `الفجر: ${clock(t.fajr)}`,
+"الأربعاء", "الخميس", "الجمعة", "السبت"];function tomorrowText(n, city) {const cc = cityOf(city);const dt = new Date(n * 864e5);const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+const t = prayerTimes(y, m, d, cc[2], cc[3]);const lines = [`🕌 مواقيت الصلاة بكرة — ${DAYS_AR[dt.getUTCDay()]} ${arNum(d)} ${MONTHS_AR[m - 1]}`, "", `الفجر: ${clock(t.fajr)}`,
 `الشروق: ${clock(t.sunrise)}`, `الظهر: ${clock(t.dhuhr)}`, `العصر: ${clock(t.asr)}`, `المغرب: ${clock(t.maghrib)}`, `العشاء: ${clock(t.isha)}`];if (tzOffset(Date.UTC(y, m - 1, d, 12)) !== tzOffset(Date.UTC(y, m - 1, d - 1, 12))) {lines.push("", "⚠️ الساعة هتتغير بعد نص الليل (التوقيت الصيفي/الشتوي)، والمواعيد دي بالتوقيت الجديد.");
-} lines.push("", "بتوقيت القاهرة 🤍");return lines.join("\n");} function clock(min) {min = Math.round(min);let h = Math.floor(min / 60) % 24;const mm = String(min % 60).padStart(2, "0");
+} lines.push("", `📍 ${cc[1]} — بتوقيت القاهرة 🤍`);return lines.join("\n");} function clock(min) {min = Math.round(min);let h = Math.floor(min / 60) % 24;const mm = String(min % 60).padStart(2, "0");
 const suffix = h >= 12 ? "م" : "ص";h = h % 12 || 12;return `${h}:${mm} ${suffix}`;} async function tg(env, method, body = {}) {const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: "POST",
 headers: { "content-type": "application/json" }, body: JSON.stringify(body) });return res.json();} var send = (env, chat_id, text, extra = {}) => tg(env, "sendMessage", { chat_id,
-text, ...extra });function timesText() {const m = meccaNow(Date.now());const { times, events } = schedule(m.y, m.m, m.d);const lines = ["🕌 مواعيد اليوم (بتوقيت القاهرة)\n",
+text, ...extra });function timesText(p) {if (!p) p = normPrefs(null);const m = meccaNow(Date.now());const c = cityOf(p.city);const sch = schedule(m.y, m.m, m.d, p.city, p.mo, p.eo);const times = sch.times;const events = sch.events.filter((e) => !p.off.has(e.kind === "leaderboard" ? "quiz" : e.kind));const lines = [`🕌 مواعيد اليوم — ${c[1]} (بتوقيت القاهرة)\n`,
 `الفجر: ${clock(times.fajr)}`];for (const e of events) {if (e.kind === "quran") lines.push(`📖 صفحة القرآن: ${clock(e.at)}`);if (e.kind === "morning") lines.push(`🌅 أذكار الصباح: ${clock(e.at)}`);
-if (e.kind === "istighfar") lines.push(`🌿 تذكير الاستغفار ${e.n}: ${clock(e.at)}`);if (e.kind === "evening") lines.push(`🌙 أذكار المساء: ${clock(e.at)}`);
+if (e.kind === "evening") lines.push(`🌙 أذكار المساء: ${clock(e.at)}`);
 if (e.kind === "quiz") lines.push(`🧠 سؤال اليوم: ${clock(e.at)}`);if (e.kind === "tomorrow") lines.push(`🕌 مواقيت بكرة: ${clock(e.at)}`);if (e.kind === "leaderboard") lines.push(`🏆 ترتيب أوائل الشهر: ${clock(e.at)}`);
 } lines.push(`العشاء: ${clock(times.isha)}`);lines.push("\nالمواعيد محسوبة بطريقة الهيئة المصرية العامة للمساحة، وممكن تختلف دقيقة أو اتنين عن التقويم الرسمي.");
 return lines.join("\n");} var ISTIGHFAR = "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ";var AYAT_KURSI = "اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ";
@@ -46,16 +45,14 @@ const part2 = morning ? "اللَّهُمَّ بِكَ أَصْبَحْنَا، 
 const nima = morning ? "اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ" : "اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ";
 const fitra = morning ? "أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ" : "أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ";
 const items = [["أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ — آية الكرسي (مرة)", AYAT_KURSI], ["الإخلاص والفلق والناس (3 مرات)", [IKHLAS, FALAQ, NAS].join("\n\n")],
-["(مرة)", part1], ["(مرة)", part2], ["سيد الاستغفار (مرة)", SAYYID], ["(مرة)", nima], ["(3 مرات)", AFIYA], ["(3 مرات)", BISMILLAH], ["(3 مرات)", RADITU],
+["(مرة)", part1], ["(مرة)", part2], ["سيد الاستغفار (مرة)", SAYYID], ["الاستغفار (3 مرات)", ISTIGHFAR], ["(مرة)", nima], ["(3 مرات)", AFIYA], ["(3 مرات)", BISMILLAH], ["(3 مرات)", RADITU],
 ["(مرة)", fitra]];if (!morning) items.push(["(3 مرات)", "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ"]);items.push(["(100 مرة)", SUBHAN], ["(10 مرات)",
 TAHLIL]);const blocks = [head, ...items.map(([label, body]) => `${label}
 ${body}`), "تقبّل الله منا ومنكم 🤍"];const AZKAR_MSG_LIMIT = 1500;const msgs = [];
 let cur = "";for (const b of blocks) {if (cur && cur.length + 2 + b.length > AZKAR_MSG_LIMIT) {msgs.push(cur);cur = b;} else {cur = cur ? cur + "\n\n" + b : b;
-}} if (cur) msgs.push(cur);return msgs;} function istighfarText(n) {return `🌿 تذكير بالاستغفار (${n}/${ISTIGHFAR_COUNT})
-
-${ISTIGHFAR}`;} var MENU_TEXT = "🤍 اختار من القايمة:";
+}} if (cur) msgs.push(cur);return msgs;} var MENU_TEXT = "🤍 اختار من القايمة:";
 var MAIN_MENU = {inline_keyboard: [[{ text: "📖 ورد القرآن (صفحة النهارده)", callback_data: "q" }],[{ text: "🌅 أذكار الصباح", callback_data: "az:morning" },
-{ text: "🌙 أذكار المساء", callback_data: "az:evening" }],[{ text: "🤲 أذكار وأدعية متنوعة", callback_data: "d" }],[{ text: "⭐ الأذكار المضافة", callback_data: "c" }]]};
+{ text: "🌙 أذكار المساء", callback_data: "az:evening" }],[{ text: "🤲 أذكار وأدعية متنوعة", callback_data: "d" }],[{ text: "⭐ الأذكار المضافة", callback_data: "c" }],[{ text: "⚙️ الإعدادات", callback_data: "st" }]]};
 var DUAS = [["🕌 دخول المسجد", "بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ", "يُقال عند الدخول بالرجل اليمنى."],
 ["🚪 الخروج من المسجد", "بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ", "يُقال عند الخروج بالرجل اليسرى."],
 ["🏠 دخول المنزل", "بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى رَبِّنَا تَوَكَّلْنَا", "ثم يُسلِّم على أهله."],["🚶 الخروج من المنزل",
@@ -118,7 +115,7 @@ if (row) return parseInt(row.v, 10) || 1;let p = 1;const old = await env.DB.prep
 p = ((today - parseInt(old.v, 10)) % QURAN_PAGES + QURAN_PAGES) % QURAN_PAGES + 1;} if (create) await env.DB.prepare("INSERT OR IGNORE INTO kv(k, v) VALUES('quran_page', ?)").bind(String(p)).run();
 return p;} async function syncTodayQuranJob(env, n) {const t = meccaNow(Date.now());const dateKey = `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`;
 const r = await env.DB.prepare("UPDATE jobs SET n=? WHERE key=? AND done=0").bind(n, `${dateKey}:quran`).run();return !!(r.meta && r.meta.changes > 0);
-} var QURAN_SENT_NOTE = "\nℹ️ ورد النهارده اتبعت خلاص، فالصفحة دي هتنزل بكرة. عشان تشوفها دلوقتي اكتب /quran ومعاها الرقم، مثلًا: /quran ";async function quranPageFor(env, m, create) {const dateKey = `${m.y}-${String(m.m).padStart(2, "0")}-${String(m.d).padStart(2, "0")}`;
+} var QURAN_SENT_NOTE = "\nℹ️ ورد النهارده اتبعت خلاص، فالصفحة دي هتنزل بكرة. عشان تشوفها دلوقتي اكتب قران ومعاها الرقم، مثلًا: قران ";async function quranPageFor(env, m, create) {const dateKey = `${m.y}-${String(m.m).padStart(2, "0")}-${String(m.d).padStart(2, "0")}`;
 const job = await env.DB.prepare("SELECT n FROM jobs WHERE key=?").bind(`${dateKey}:quran`).first();if (job && job.n) return job.n;return quranPending(env, m, create);
 }
 var QUESTIONS = [["من هو أول من أسلم من الرجال الأحرار؟", "أبو بكر الصديق", ["ابو بكر", "ابوبكر", "الصديق"]],["ما اسم أول زوجة للنبي ﷺ؟", "خديجة بنت خويلد",
@@ -189,8 +186,8 @@ const t = meccaNow(Date.now());const r = await env.DB.prepare("INSERT OR IGNORE 
 if (!r.meta || !r.meta.changes) return;await send(env, m.chat.id, `✅ إجابة صحيحة يا ${name}! +${arNum(pts)} نقطة${first ? "\n🥇 وأنت أول واحد يجاوب صح، بونص زيادة!" : ""}`, { reply_parameters: { message_id: m.message_id,
 allow_sending_without_reply: true } });} async function cmdTop(m, env) {let chatId = m.chat.id;const ch = await env.DB.prepare("SELECT chat_id FROM subs WHERE linked=? LIMIT 1").bind(chatId).first();
 if (ch) chatId = ch.chat_id;const month = monthKey(meccaNow(Date.now()));const rows = await standings(env, chatId, month, LEADERBOARD_TOP);if (!rows.length) return send(env, m.chat.id, "لسه مفيش حد جاوب صح الشهر ده. كن أول واحد! 🧠");
-return send(env, m.chat.id, boardText(rows, month, false));} async function textFor(env, kind, n) {if (kind === "quran") return fetchQuranPage(env, n);
-if (kind === "tomorrow") return [tomorrowText(n)];return kind === "istighfar" ? [istighfarText(n)] : azkarText(kind);} var schemaReady = false;async function ensureSchema(env) {if (schemaReady) return;
+return send(env, m.chat.id, boardText(rows, month, false));} async function textFor(env, kind, n, city) {if (kind === "quran") return fetchQuranPage(env, n);
+if (kind === "tomorrow") return [tomorrowText(n, city)];return azkarText(kind);} var schemaReady = false;async function ensureSchema(env) {if (schemaReady) return;
 await env.DB.batch([env.DB.prepare("CREATE TABLE IF NOT EXISTS subs (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER UNIQUE, type TEXT, created INTEGER)"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS jobs (key TEXT PRIMARY KEY, kind TEXT, n INTEGER, cursor INTEGER DEFAULT 0, done INTEGER DEFAULT 0, created INTEGER)"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_posts (chat_id INTEGER, message_id INTEGER, qid INTEGER, qkey TEXT, created INTEGER, PRIMARY KEY(chat_id, message_id))"),
@@ -198,14 +195,14 @@ env.DB.prepare("CREATE TABLE IF NOT EXISTS threads (group_id INTEGER, group_msg_
 env.DB.prepare("CREATE TABLE IF NOT EXISTS scores (chat_id INTEGER, user_id INTEGER, qkey TEXT, name TEXT, points INTEGER, month TEXT, ts INTEGER, PRIMARY KEY(chat_id, user_id, qkey))"),
 env.DB.prepare("CREATE TABLE IF NOT EXISTS quran_pages (page INTEGER PRIMARY KEY, data TEXT)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS custom_azkar (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, created INTEGER)"),
 env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_scores_month ON scores(chat_id, month)")]);const cols = (await env.DB.prepare("PRAGMA table_info(subs)").all()).results.map((c) => c.name);
-for (const [name, type] of [["title", "TEXT"], ["username", "TEXT"], ["linked", "INTEGER"]]) {if (!cols.includes(name)) await env.DB.prepare(`ALTER TABLE subs ADD COLUMN ${name} ${type}`).run();
+for (const [name, type] of [["title", "TEXT"], ["username", "TEXT"], ["linked", "INTEGER"], ["city", "TEXT DEFAULT 'cairo'"], ["mo", "INTEGER DEFAULT 20"], ["eo", "INTEGER DEFAULT 0"], ["muted", "TEXT DEFAULT ''"]]) {if (!cols.includes(name)) await env.DB.prepare(`ALTER TABLE subs ADD COLUMN ${name} ${type}`).run();
 } schemaReady = true;}
 async function isSubscribed(env, chatId) {return !!await env.DB.prepare("SELECT id FROM subs WHERE chat_id=?").bind(chatId).first();
 } async function subscribe(env, chat) {const title = chat.title || [chat.first_name, chat.last_name].filter(Boolean).join(" ") || null;const linked = chat.linked_chat_id === void 0 ? null : chat.linked_chat_id;
 await env.DB.prepare("INSERT INTO subs(chat_id, type, created, title, username, linked) VALUES(?,?,?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET title=COALESCE(excluded.title, subs.title), username=COALESCE(excluded.username, subs.username), linked=COALESCE(excluded.linked, subs.linked)").bind(chat.id, chat.type, Math.floor(Date.now() / 1e3), title, chat.username || null, linked).run();
-} async function unsubscribe(env, chatId) {await env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(chatId).run();} async function processJob(env, job) {const special = job.kind === "quiz" || job.kind === "leaderboard";
-let texts = null;if (!special) {try {texts = await textFor(env, job.kind, job.n);} catch (e) {console.error("text error:", e);if (Date.now() / 1e3 - job.created > QURAN_GIVEUP_MIN * 60) {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();
-} return;}} const batch = Math.max(1, Math.floor(BATCH / (texts ? texts.length : 2)));const rows = (await env.DB.prepare("SELECT id, chat_id, type FROM subs WHERE id > ? ORDER BY id LIMIT ?").bind(job.cursor, batch).all()).results;
+} async function unsubscribe(env, chatId) {await env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(chatId).run();} async function processJob(env, job) {if (job.kind === "istighfar") {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();return;}const special = job.kind === "quiz" || job.kind === "leaderboard";
+let texts = null;if (!special) {try {texts = await textFor(env, job.kind, job.n, jobFilter(job).city);} catch (e) {console.error("text error:", e);if (Date.now() / 1e3 - job.created > QURAN_GIVEUP_MIN * 60) {await env.DB.prepare("UPDATE jobs SET done=1 WHERE key=?").bind(job.key).run();
+} return;}} const batch = Math.max(1, Math.floor(BATCH / (texts ? texts.length : 2)));const vf = jobFilter(job);const rows = (await env.DB.prepare(`SELECT id, chat_id, type FROM subs WHERE id > ?${vf.sql} ORDER BY id LIMIT ?`).bind(job.cursor, ...vf.args, batch).all()).results;
 const month = job.key.slice(0, 7);const dateKey = job.key.slice(0, 10);const posts = [];for (const r of rows) {let msgs = texts;if (job.kind === "quiz") msgs = [quizText(job.n, r.type === "channel")];
 else if (job.kind === "leaderboard") {msgs = await leaderboardMessages(env, r.chat_id, month);if (!msgs) continue;} for (const text of msgs) {const res = await send(env, r.chat_id, text);
 if (!res.ok) {if (/blocked|chat not found|kicked|deactivated|not a member|forbidden|no rights|not enough rights/i.test(String(res.description))) {await unsubscribe(env, r.chat_id);
@@ -213,9 +210,15 @@ if (!res.ok) {if (/blocked|chat not found|kicked|deactivated|not a member|forbid
 }}} if (posts.length) await env.DB.batch(posts);const finished = rows.length < batch;const cursor = rows.length ? rows[rows.length - 1].id : job.cursor;
 await env.DB.prepare("UPDATE jobs SET cursor=?, done=? WHERE key=?").bind(cursor, finished ? 1 : 0, job.key).run();if (finished && job.kind === "quran") {await env.DB.prepare("UPDATE kv SET v=? WHERE k='quran_page' AND v=?").bind(String(job.n % QURAN_PAGES + 1), String(job.n)).run();
 }} async function tick(env) {await ensureSchema(env);const now = Date.now();const m = meccaNow(now);const dateKey = `${m.y}-${String(m.m).padStart(2, "0")}-${String(m.d).padStart(2, "0")}`;
-const { events } = schedule(m.y, m.m, m.d);const due = events.filter((e) => m.minutes >= e.at && m.minutes < e.at + CATCHUP_MIN);if (due.length) {for (const e of due) {if (e.kind === "quran") e.n = await quranPageFor(env, m, true);
+const variants = new Map([[`${DEFAULT_CITY}|${MORNING_AFTER_FAJR_MIN}|${EVENING_AFTER_MAGHRIB_MIN}`, normPrefs(null)]]);try {for (const r of (await env.DB.prepare("SELECT DISTINCT city, mo, eo FROM subs").all()).results) {const v = normPrefs(r);variants.set(`${v.city}|${v.mo}|${v.eo}`, v);}} catch (e) {console.error("variants error:", e);}
+const dueMap = new Map();for (const v of variants.values()) {const isDef = v.city === DEFAULT_CITY && v.mo === MORNING_AFTER_FAJR_MIN && v.eo === EVENING_AFTER_MAGHRIB_MIN;
+for (const e of schedule(m.y, m.m, m.d, v.city, v.mo, v.eo).events) {let vid = "";if (e.kind === "quiz" || e.kind === "leaderboard" || e.kind === "quran") {if (!isDef) continue;}
+else if (e.kind === "tomorrow") vid = v.city === DEFAULT_CITY ? "" : v.city;else if (e.kind === "morning") vid = v.city === DEFAULT_CITY && v.mo === MORNING_AFTER_FAJR_MIN ? "" : `${v.city}-${v.mo}`;
+else if (e.kind === "evening") vid = v.city === DEFAULT_CITY && v.eo === EVENING_AFTER_MAGHRIB_MIN ? "" : `${v.city}-${v.eo}`;
+if (!(m.minutes >= e.at && m.minutes < e.at + CATCHUP_MIN)) continue;const key = `${dateKey}:${e.id}${vid ? "@" + vid : ""}`;if (!dueMap.has(key)) dueMap.set(key, { ...e });}}
+const due = [...dueMap.entries()];if (due.length) {for (const [, e] of due) {if (e.kind === "quran") e.n = await quranPageFor(env, m, true);
 if (e.kind === "tomorrow") e.n = Math.floor(Date.UTC(m.y, m.m - 1, m.d) / 864e5) + 1;if (e.kind === "quiz") {const k = await quizDayFor(env, m, true);
-e.n = quizIdAt(k) + 1e3 * (k > 0 ? quizIdAt(k - 1) + 1 : 0);}} await env.DB.batch(due.map((e) => env.DB.prepare("INSERT OR IGNORE INTO jobs(key, kind, n, created) VALUES(?,?,?,?)").bind(`${dateKey}:${e.id}`, e.kind, e.n || 0, Math.floor(now / 1e3))));
+e.n = quizIdAt(k) + 1e3 * (k > 0 ? quizIdAt(k - 1) + 1 : 0);}} await env.DB.batch(due.map(([key, e]) => env.DB.prepare("INSERT OR IGNORE INTO jobs(key, kind, n, created) VALUES(?,?,?,?)").bind(key, e.kind, e.n || 0, Math.floor(now / 1e3))));
 await env.DB.prepare("DELETE FROM jobs WHERE created < ?").bind(Math.floor(now / 1e3) - 3 * 86400).run();await env.DB.prepare("DELETE FROM quiz_posts WHERE created < ?").bind(Math.floor(now / 1e3) - 7 * 86400).run();
 await env.DB.prepare("DELETE FROM threads WHERE created < ?").bind(Math.floor(now / 1e3) - 7 * 86400).run();} const job = await env.DB.prepare("SELECT key, kind, n, cursor, created FROM jobs WHERE done=0 ORDER BY created LIMIT 1").first();
 if (job) await processJob(env, job);else await fillQuranLibrary(env, 10);}
@@ -223,7 +226,7 @@ async function isGroupAdmin(m, env) {if (m.sender_chat && m.sender_chat.id === m
 const r = await tg(env, "getChatMember", { chat_id: m.chat.id, user_id: m.from.id });return !!(r.ok && ["creator", "administrator"].includes(r.result.status));
 } var botId = null;async function getBotId(env) {if (!botId) {const me = await tg(env, "getMe");botId = me.ok ? me.result.id : null;} return botId;} function parseChannelRef(arg) {const t = (arg || "").trim();
 let r = /^(?:https?:\/\/)?t\.me\/([A-Za-z]\w{3,})\/?$/i.exec(t);if (r) return "@" + r[1];r = /^@?([A-Za-z]\w{3,})$/.exec(t);if (r) return "@" + r[1];if (/^-100\d{5,}$/.test(t)) return t;
-return null;} async function resolveChannel(m, env, arg) {const reply = (text) => send(env, m.chat.id, text);const ref = parseChannelRef(arg);if (!ref) {await reply("اكتب الأمر كده:\n/addchannel @يوزر_القناة\nأو الصق رابط القناة العام.");
+return null;} async function resolveChannel(m, env, arg) {const reply = (text) => send(env, m.chat.id, text);const ref = parseChannelRef(arg);if (!ref) {await reply("اكتب الأمر كده:\nاضافة_قناة @يوزر_القناة\nأو الصق رابط القناة العام.");
 return null;} const info = await tg(env, "getChat", { chat_id: ref });if (!info.ok || info.result.type !== "channel") {await reply("مش لاقي قناة بالاسم ده. اتأكد من اليوزر (القنوات العامة بس بيوزر، والخاصة تكتب رقمها اللي بيبدأ بـ -100).");
 return null;} const ch = info.result;const bm = await tg(env, "getChatMember", { chat_id: ch.id, user_id: await getBotId(env) });if (!bm.ok || bm.result.status !== "administrator" || bm.result.can_post_messages === false) {await reply("لازم تضيف البوت **أدمن** في القناة وتديله صلاحية «نشر الرسائل»، وبعدين جرّب الأمر تاني.".replace(/\*\*/g, ""));
 return null;} const um = await tg(env, "getChatMember", { chat_id: ch.id, user_id: m.from.id });if (!um.ok || !["creator", "administrator"].includes(um.result.status)) {await reply("لازم تكون أدمن في القناة دي عشان تضيفها. 🔒");
@@ -233,12 +236,12 @@ title: ch.title, username: ch.username, linked_chat_id: ch.linked_chat_id || 0 }
 const t = await send(env, ch.id, "✅ تم تفعيل صفحة القرآن اليومية وتذكيرات الاستغفار وأذكار الصباح والمساء في القناة. 🤍");if (!t.ok) {await unsubscribe(env, ch.id);
 return send(env, m.chat.id, `تعذّر النشر في القناة: ${t.description}`);} return send(env, m.chat.id, `✅ تمت إضافة القناة «${ch.title}». الأذكار والتذكيرات وسؤال اليوم هتنزل فيها في مواعيدها.` + await discussionNote(env, ch));
 } async function cmdRemoveChannel(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, "اكتب الأمر ده في الخاص مع البوت. 🔒");const ch = await resolveChannel(m, env, arg);
-if (!ch) return;await unsubscribe(env, ch.id);return send(env, m.chat.id, `تم إيقاف التذكيرات في القناة «${ch.title}». 🤍`);} var HELP = "أهلاً بيك! 🤍\nالبوت ده بيبعتلك صفحة من القرآن كل يوم بعد الفجر، وبيفكرك بالاستغفار 5 مرات في اليوم من الفجر لحد العشاء، وبيبعتلك أذكار الصباح وأذكار المساء، بتوقيت القاهرة.\n\n/start — تفعيل التذكيرات\n/stop — إيقاف التذكيرات\n/times — مواعيد النهارده\n/quran — صفحة القرآن بتاعة النهارده\n/test — رسالة تجريبية دلوقتي\n/top — ترتيب المتصدرين للشهر ده\n/menu — قايمة الأزرار (الورد والأذكار والأدعية)\n\n🧠 كل يوم بينزل سؤال ديني، جاوب عليه في التعليقات (المناقشة) أو بالرد على الرسالة، وكل إجابة صح ليها نقط، وآخر الشهر بينزل ترتيب الأوائل.\n\nللقنوات (اكتب الأوامر دي هنا في الخاص، وأنت أدمن في القناة والبوت أدمن فيها بصلاحية النشر):\n/addchannel @يوزر_القناة\n/removechannel @يوزر_القناة";
-async function onCommand(name, m, env, arg = "") {const chat = m.chat;const isGroup = chat.type === "group" || chat.type === "supergroup";const needsAdmin = isGroup && (name === "start" || name === "stop");
+if (!ch) return;await unsubscribe(env, ch.id);return send(env, m.chat.id, `تم إيقاف التذكيرات في القناة «${ch.title}». 🤍`);} var HELP = "أهلاً بيك! 🤍\nالبوت ده بيبعتلك صفحة من القرآن كل يوم بعد الفجر، وبيبعتلك أذكار الصباح وأذكار المساء، بتوقيت القاهرة.\n\n/start — تفعيل التذكيرات\nايقاف — إيقاف التذكيرات\nمواقيت — مواعيد النهارده\nقران — صفحة القرآن بتاعة النهارده\nتجربة — رسالة تجريبية دلوقتي\nاعدادات — إعدادات التذكيرات (المدينة والأوقات)\nترتيب — ترتيب المتصدرين للشهر ده\nقايمة — قايمة الأزرار (الورد والأذكار والأدعية)\n\nاكتب الأمر كلمة بس من غير / (ما عدا /start)، مثلًا: قران أو اعدادات.\n\n🧠 كل يوم بينزل سؤال ديني، جاوب عليه في التعليقات (المناقشة) أو بالرد على الرسالة، وكل إجابة صح ليها نقط، وآخر الشهر بينزل ترتيب الأوائل.\n\nللقنوات (اكتب الأوامر دي هنا في الخاص، وأنت أدمن في القناة والبوت أدمن فيها بصلاحية النشر):\nاضافة_قناة @يوزر_القناة\nحذف_قناة @يوزر_القناة";
+async function onCommand(name, m, env, arg = "") {const chat = m.chat;const isGroup = chat.type === "group" || chat.type === "supergroup";const needsAdmin = isGroup && (name === "start" || name === "stop" || name === "settings");
 if (needsAdmin && !await isGroupAdmin(m, env)) {return send(env, chat.id, "الأمر ده للأدمنز بس. 🔒");} switch (name) {case "start": {const was = await isSubscribed(env, chat.id);
-await subscribe(env, chat);return send(env, chat.id, (was ? "التذكيرات شغالة بالفعل ✅\n\n" : "✅ تم تفعيل التذكيرات.\n\n") + HELP + "\n\n" + timesText(), { reply_markup: MAIN_MENU });
-} case "stop": await unsubscribe(env, chat.id);return send(env, chat.id, "تم إيقاف التذكيرات. اكتب /start لو حبيت ترجعها. 🤍");case "times": return send(env, chat.id, timesText());
-case "test": return send(env, chat.id, istighfarText(1));case "quran": {try {const want = parseInt(normDigits(arg), 10);const page = want >= 1 && want <= QURAN_PAGES ? want : await quranPageFor(env, meccaNow(Date.now()), true);
+await subscribe(env, chat);return send(env, chat.id, (was ? "التذكيرات شغالة بالفعل ✅\n\n" : "✅ تم تفعيل التذكيرات.\n\n") + HELP + "\n\n" + timesText(await getPrefs(env, chat.id)), { reply_markup: MAIN_MENU });
+} case "stop": await unsubscribe(env, chat.id);return send(env, chat.id, "تم إيقاف التذكيرات. اكتب /start لو حبيت ترجعها. 🤍");case "times": return send(env, chat.id, timesText(await getPrefs(env, chat.id)));case "settings": return cmdSettings(m, env);
+case "test": return send(env, chat.id, "✅ البوت شغال تمام 🤍");case "quran": {try {const want = parseInt(normDigits(arg), 10);const page = want >= 1 && want <= QURAN_PAGES ? want : await quranPageFor(env, meccaNow(Date.now()), true);
 for (const t of await fetchQuranPage(env, page)) await send(env, chat.id, t);} catch (e) {console.error("quran cmd error:", e);return send(env, chat.id, "مقدرتش أجيب الصفحة دلوقتي، جرّب تاني بعد شوية.");
 } return;} case "top": return cmdTop(m, env);case "setpage": return cmdSetPage(m, env, arg);case "quranstatus": return cmdQuranStatus(m, env);case "skip": return cmdMoveQuran(m, env, arg, 1);
 case "back": return cmdMoveQuran(m, env, arg, -1);case "addzikr": return cmdAddZikr(m, env, arg);case "cancel": return cmdCancel(m, env);case "delzikr": return cmdDelZikr(m, env, arg);
@@ -246,7 +249,7 @@ case "channels": return cmdChannels(m, env);case "addchannel": return cmdAddChan
 case "menu": case "azkar": return sendMenu(env, chat.id);case "help": return send(env, chat.id, HELP, { reply_markup: MAIN_MENU });}} async function cmdSetPage(m, env, arg) {if (m.chat.type !== "private") return send(env, m.chat.id, "اكتب الأمر ده في الخاص مع البوت. 🔒");
 if (!await isOwner(m, env)) return send(env, m.chat.id, "الأمر ده للمشرف بس. 🔒");const n = parseInt(String(arg).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 1632)), 10);
 if (!Number.isInteger(n) || n < 1 || n > QURAN_PAGES) {return send(env, m.chat.id, `اكتب الأمر كده:
-/setpage 2
+تحديد_صفحة 2
 (رقم من 1 لـ ${QURAN_PAGES}، وده رقم الصفحة اللي هتتبعت في الورد الجاي)`);
 } await env.DB.prepare("INSERT OR REPLACE INTO kv(k, v) VALUES('quran_page', ?)").bind(String(n)).run();const live = await syncTodayQuranJob(env, n);const tt = meccaNow(Date.now());
 const hasToday = await env.DB.prepare("SELECT 1 AS x FROM jobs WHERE key=?").bind(`${tt.y}-${String(tt.m).padStart(2, "0")}-${String(tt.d).padStart(2, "0")}:quran`).first();
@@ -268,14 +271,14 @@ if (!chans.length) return send(env, m.chat.id, head);const lines = chans.map((c,
    🆔 ${c.chat_id}
    💬 ${c.linked ? "المناقشة مربوطة ✅" : "مفيش مناقشة مربوطة ⚠️"}`);
 const chunks = [];let cur = head;for (const l of lines) {if (cur.length + l.length + 2 > 3800) {chunks.push(cur);cur = "";} cur += (cur ? "\n\n" : "") + l;
-} chunks.push(cur);for (const c of chunks) await send(env, m.chat.id, c);if (missing.length === 20) await send(env, m.chat.id, "فيه قنوات تانية لسه بتتحدّث بياناتها، اكتب /channels تاني.");
+} chunks.push(cur);for (const c of chunks) await send(env, m.chat.id, c);if (missing.length === 20) await send(env, m.chat.id, "فيه قنوات تانية لسه بتتحدّث بياناتها، اكتب القنوات تاني.");
 } async function discussionNote(env, ch) {const g = ch.linked_chat_id;if (!g) return "\n\n⚠️ القناة مفيهاش جروب مناقشة مربوط. سؤال اليوم بيتجاوب عليه في التعليقات، فاربط جروب من إعدادات القناة ← المناقشة.";
 const bm = await tg(env, "getChatMember", { chat_id: g, user_id: await getBotId(env) });if (!bm.ok || ["left", "kicked"].includes(bm.result.status)) {return "\n\n⚠️ ضيف البوت في جروب المناقشة وخليه أدمن، عشان يشوف الإجابات ويحسب النقط. 🧠";
 } if (!["administrator", "creator"].includes(bm.result.status)) {return "\n\n⚠️ البوت في جروب المناقشة بس مش أدمن. خليه أدمن عشان يشوف كل التعليقات ويحسب النقط. 🧠";
 } return "\n\n🧠 جروب المناقشة جاهز لسؤال اليوم ✅";} async function onMessage(m, env) {if (m.is_automatic_forward) return recordThread(m, env);if (!m.text) return;
-const cmd = /^\/(\w+)(?:@(\w+))?(?:\s|$)/.exec(m.text);if (!cmd) {if (m.chat.type === "private" && await ownerTextAction(m, env)) return;return handleAnswer(m, env);
-} if (cmd[2]) {const me = await tg(env, "getMe");if (!me.ok || me.result.username.toLowerCase() !== cmd[2].toLowerCase()) return;} const arg = m.text.replace(/^\/\w+(?:@\w+)?\s*/, "");
-return onCommand(cmd[1].toLowerCase(), m, env, arg);} async function handleUpdate(u, env) {await ensureSchema(env);if (u.message) return onMessage(u.message, env);
+const cmd = /^\/([\w\u0600-\u06FF]+)(?:@(\w+))?(?:\s|$)/.exec(m.text);if (!cmd) {if (m.chat.type === "private" && await ownerTextAction(m, env)) return;if (!m.reply_to_message) {const w = m.text.trim().split(/\s+/);const en = AR_ALIAS[normAr(w[0])];const priv = m.chat.type === "private";if (en && (priv ? PLAIN_OK.has(en) || OWNER_PLAIN.has(en) && await isOwner(m, env) : w.length === 1 && GROUP_PLAIN.has(en))) return onCommand(en, m, env, w.slice(1).join(" "));}return handleAnswer(m, env);
+} if (cmd[2]) {const me = await tg(env, "getMe");if (!me.ok || me.result.username.toLowerCase() !== cmd[2].toLowerCase()) return;} const arg = m.text.replace(/^\/[\w\u0600-\u06FF]+(?:@\w+)?\s*/, "");
+return onCommand(AR_ALIAS[normAr(cmd[1])] || cmd[1].toLowerCase(), m, env, arg);} async function handleUpdate(u, env) {await ensureSchema(env);if (u.message) return onMessage(u.message, env);
 if (u.callback_query) return onCallback(u.callback_query, env);if (u.my_chat_member) {const st = u.my_chat_member.new_chat_member.status;if (st === "left" || st === "kicked") return unsubscribe(env, u.my_chat_member.chat.id);
 }}
 var index_default = { async fetch(request, env, ctx) {const url = new URL(request.url);if (url.pathname === "/setup") {if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {return new Response("forbidden", { status: 403 });
@@ -288,7 +291,7 @@ var index_default = { async fetch(request, env, ctx) {const url = new URL(reques
 message_id: msg.message_id, text, reply_markup });if (!r.ok && !/not modified/i.test(String(r.description))) await send(env, msg.chat.id, text, { reply_markup });
 } async function sendQuranToday(env, chatId) {try {const page = await quranPageFor(env, meccaNow(Date.now()), true);for (const t of await fetchQuranPage(env, page)) await send(env, chatId, t);
 } catch (e) {console.error("quran button error:", e);await send(env, chatId, "مقدرتش أجيب الصفحة دلوقتي، جرّب تاني بعد شوية.");}} async function onCallback(q, env) {await tg(env, "answerCallbackQuery", { callback_query_id: q.id });
-const msg = q.message;const data = q.data || "";if (!msg || !msg.chat) return;const chatId = msg.chat.id;if (data === "menu") return sendMenu(env, chatId);
+const msg = q.message;const data = q.data || "";if (!msg || !msg.chat) return;const chatId = msg.chat.id;if (/^st(:|$)/.test(data)) return onSettingsCallback(q, env);if (data === "menu") return sendMenu(env, chatId);
 if (data === "q") return sendQuranToday(env, chatId);if (data === "az:morning" || data === "az:evening") {for (const part of azkarText(data.slice(3))) {const r = await send(env, chatId, part);
 if (!r.ok) break;} return;} if (data === "d") return send(env, chatId, DUA_LIST_TEXT, { reply_markup: duaListMarkup() });if (data === "dl") return editOrSend(env, msg, DUA_LIST_TEXT, duaListMarkup());
 if (data === "c") {const v = customListView(await listCustomAzkar(env));return send(env, chatId, v.text, { reply_markup: v.markup });} if (data === "cl") {const v = customListView(await listCustomAzkar(env));
@@ -297,7 +300,7 @@ return editOrSend(env, msg, r ? customText(r) : "الذكر ده اتمسح.", c
 await deleteCustomZikr(env, Number(xm[1]));const v = customDeleteView(await listCustomAzkar(env));return editOrSend(env, msg, v.text, v.markup);} const mm = /^d:(\d+)$/.exec(data);
 if (mm && DUAS[Number(mm[1])]) return editOrSend(env, msg, duaText(DUAS[Number(mm[1])]), duaBackMarkup());} async function cmdQuranStatus(m, env) {if (!await isOwner(m, env)) return send(env, m.chat.id, "الأمر ده للمشرف بس. 🔒");
 await fillQuranLibrary(env, 15);const s = await quranLibraryStatus(env);const ok = s.pages === QURAN_PAGES && s.ayahs === QURAN_TOTAL_AYAHS;return send(env, m.chat.id, `📚 مكتبة القرآن: ${s.pages}/${QURAN_PAGES} صفحة، ${s.ayahs}/${QURAN_TOTAL_AYAHS} آية
-` + (ok ? "✅ المكتبة كاملة والعدد مطابق، والبوت مبقاش محتاج الإنترنت لصفحات القرآن." : "⏳ لسه بتتحمّل تلقائي كل دقيقة. اكتب /quranstatus تاني عشان تشوف التقدم."));
+` + (ok ? "✅ المكتبة كاملة والعدد مطابق، والبوت مبقاش محتاج الإنترنت لصفحات القرآن." : "⏳ لسه بتتحمّل تلقائي كل دقيقة. اكتب حالة_القران تاني عشان تشوف التقدم."));
 } var normDigits = (t) => String(t || "").replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 1776));
 var OWNER_ONLY = "الأمر ده للمشرف بس. 🔒";var PRIVATE_ONLY = "اكتب الأمر ده في الخاص مع البوت. 🔒";
 async function cmdMoveQuran(m, env, arg, dir) {if (!await isOwner(m, env)) return send(env, m.chat.id, OWNER_ONLY);
@@ -321,9 +324,52 @@ return true;} if (!m.from) return false;const key = `await_add:${m.from.id}`;con
 if (!row) return false;await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key).run();let st = null;try {st = JSON.parse(row.v);} catch {} if (!st || Date.now() / 1e3 - st.t > 600) return false;
 if (!await isOwner(m, env)) return false;if (/^\s*(?:الغاء|إلغاء|الغي|إلغي)\s*$/.test(t)) {await send(env, m.chat.id, "تم الإلغاء. ✅");return true;} if (st.s === "title") {await addZikrFlow(m, env, t);
 return true;} if (st.s === "text") {const r = await addCustomZikr(env, t, st.title);if (r.ok) {await send(env, m.chat.id, `✅ اتضاف الذكر «${r.title}»
-هتلاقيه في زر ⭐ الأذكار المضافة (اكتب /menu).`);
+هتلاقيه في زر ⭐ الأذكار المضافة (اكتب قايمة).`);
 return true;} const why = { empty: "الذكر فاضي.", long: `الذكر طويل قوي (الحد ${CUSTOM_TEXT_MAX} حرف).`, max: `وصلت للحد الأقصى (${CUSTOM_MAX} ذكر). امسح ذكر الأول.`,
 dup: "الذكر ده مضاف قبل كده." }[r.reason];if (r.reason === "long" || r.reason === "empty") await setAwait(env, m.from.id, { s: "text", title: st.title });
 await send(env, m.chat.id, "⚠️ " + why + (r.reason === "long" || r.reason === "empty" ? "\nابعت نص تاني أو اكتب: الغاء" : ""));return true;} return false;
 } async function cmdCancel(m, env) {if (m.from) await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`await_add:${m.from.id}`).run();return send(env, m.chat.id, "تم الإلغاء. ✅");
-} var entry_default = index_default;export default entry_default;
+} var DEFAULT_CITY = "cairo";
+var CITIES = [["cairo", "القاهرة", 30.0444, 31.2357], ["alex", "الإسكندرية", 31.2001, 29.9187], ["mansoura", "المنصورة", 31.0409, 31.3785], ["tanta", "طنطا", 30.7865, 31.0004], ["ismailia", "الإسماعيلية", 30.5965, 32.2715], ["suez", "السويس", 29.9668, 32.5498], ["portsaid", "بورسعيد", 31.2653, 32.3019], ["arish", "العريش", 31.1316, 33.7984], ["sharm", "شرم الشيخ", 27.9158, 34.33], ["hurghada", "الغردقة", 27.2579, 33.8116], ["fayoum", "الفيوم", 29.3084, 30.8428], ["minya", "المنيا", 28.1099, 30.7503], ["asyut", "أسيوط", 27.1783, 31.1859], ["sohag", "سوهاج", 26.5591, 31.6948], ["luxor", "الأقصر", 25.6872, 32.6396], ["aswan", "أسوان", 24.0889, 32.8998]];
+var SET_KINDS = [["quran", "📖 ورد القرآن"], ["morning", "🌅 أذكار الصباح"], ["evening", "🌙 أذكار المساء"], ["quiz", "🧠 سؤال اليوم"], ["tomorrow", "🕌 مواقيت بكرة"]];
+var MORNING_OPTS = [0, 10, 20, 30, 45, 60];var EVENING_OPTS = [0, 15, 30, 45, 60];
+var morningLabel = (v) => v === 0 ? "مع الفجر مباشرة" : `بعد الفجر بـ ${arNum(v)} دقيقة`;
+var eveningLabel = (v) => v === 0 ? "مع المغرب مباشرة" : `بعد المغرب بـ ${arNum(v)} دقيقة`;
+function cityOf(id) {return CITIES.find((c) => c[0] === id) || CITIES[0];}
+function normPrefs(r) {const mo = r && Number.isInteger(r.mo) ? r.mo : MORNING_AFTER_FAJR_MIN;const eo = r && Number.isInteger(r.eo) ? r.eo : EVENING_AFTER_MAGHRIB_MIN;
+return { city: cityOf(r && r.city)[0], mo, eo, off: new Set(String(r && r.muted || "").split(",").filter(Boolean)) };}
+async function getPrefs(env, chatId) {const r = await env.DB.prepare("SELECT city, mo, eo, muted FROM subs WHERE chat_id=?").bind(chatId).first();return normPrefs(r);}
+function jobFilter(job) {const at = job.key.indexOf("@");const vid = at >= 0 ? job.key.slice(at + 1) : "";const toggle = job.kind === "leaderboard" ? "quiz" : job.kind;
+let sql = " AND (',' || COALESCE(muted, '') || ',') NOT LIKE ?";const args = [`%,${toggle},%`];let city = DEFAULT_CITY;let num = null;
+if (vid) {const p = vid.split("-");city = cityOf(p[0])[0];num = p.length > 1 ? parseInt(p[1], 10) : null;}
+if (job.kind === "morning") {sql += " AND COALESCE(city, 'cairo') = ? AND COALESCE(mo, ?) = ?";args.push(city, MORNING_AFTER_FAJR_MIN, vid && num !== null ? num : MORNING_AFTER_FAJR_MIN);}
+else if (job.kind === "evening") {sql += " AND COALESCE(city, 'cairo') = ? AND COALESCE(eo, ?) = ?";args.push(city, EVENING_AFTER_MAGHRIB_MIN, vid && num !== null ? num : EVENING_AFTER_MAGHRIB_MIN);}
+else if (job.kind === "tomorrow") {sql += " AND COALESCE(city, 'cairo') = ?";args.push(city);}
+return { sql, args, city };}
+function settingsView(p) {const c = cityOf(p.city);const rows = [];
+for (let i = 0; i < SET_KINDS.length; i += 2) {rows.push(SET_KINDS.slice(i, i + 2).map(([k, l]) => ({ text: `${p.off.has(k) ? "❌" : "✅"} ${l}`, callback_data: `st:t:${k}` })));}
+rows.push([{ text: `📍 المدينة: ${c[1]}`, callback_data: "st:c" }]);rows.push([{ text: "🌅 وقت الصباح", callback_data: "st:m" }, { text: "🌙 وقت المساء", callback_data: "st:e" }]);rows.push([{ text: "🔙 القايمة", callback_data: "menu" }]);
+const text = ["⚙️ إعداداتك", "", "اضغط على أي تذكير عشان توقفه أو تشغّله:", "", `📍 المدينة: ${c[1]}`, `🌅 الصباح: ${morningLabel(p.mo)}`, `🌙 المساء: ${eveningLabel(p.eo)}`, "", "المدينة بتأثر على مواقيت الصلاة وأوقات الأذكار. ورد القرآن بيتبعت في وقت ثابت بعد الفجر."].join("\n");
+return { text, markup: { inline_keyboard: rows } };}
+function cityMenuView(p) {const rows = [];for (let i = 0; i < CITIES.length; i += 2) {rows.push(CITIES.slice(i, i + 2).map((c) => ({ text: `${c[0] === p.city ? "✅ " : ""}${c[1]}`, callback_data: `st:c:${c[0]}` })));}
+rows.push([{ text: "🔙 رجوع", callback_data: "st" }]);return { text: "📍 اختار مدينتك (لمواقيت الصلاة وأوقات الأذكار):", markup: { inline_keyboard: rows } };}
+function timeMenuView(p, kind) {const morning = kind === "m";const opts = morning ? MORNING_OPTS : EVENING_OPTS;const cur = morning ? p.mo : p.eo;
+const rows = opts.map((v) => [{ text: `${v === cur ? "✅ " : ""}${morning ? morningLabel(v) : eveningLabel(v)}`, callback_data: `st:${kind}:${v}` }]);rows.push([{ text: "🔙 رجوع", callback_data: "st" }]);
+return { text: morning ? "🌅 اختار وقت أذكار الصباح:" : "🌙 اختار وقت أذكار المساء:", markup: { inline_keyboard: rows } };}
+async function cmdSettings(m, env) {if (!await isSubscribed(env, m.chat.id)) return send(env, m.chat.id, "فعّل التذكيرات الأول بكتابة /start وبعدين افتح اعدادات. 🤍");
+const v = settingsView(await getPrefs(env, m.chat.id));return send(env, m.chat.id, v.text, { reply_markup: v.markup });}
+async function onSettingsCallback(q, env) {const msg = q.message;const chatId = msg.chat.id;const ty = msg.chat.type;
+if (ty === "group" || ty === "supergroup") {if (!await isGroupAdmin({ chat: msg.chat, from: q.from }, env)) return;}
+if (!await isSubscribed(env, chatId)) return;const parts = String(q.data).split(":");const act = parts[1];const val = parts[2];
+if (act === "t" && SET_KINDS.some(([k]) => k === val)) {const p0 = await getPrefs(env, chatId);if (p0.off.has(val)) p0.off.delete(val);else p0.off.add(val);
+await env.DB.prepare("UPDATE subs SET muted=? WHERE chat_id=?").bind([...p0.off].join(","), chatId).run();}
+else if (act === "c" && val !== void 0 && CITIES.some((c) => c[0] === val)) {await env.DB.prepare("UPDATE subs SET city=? WHERE chat_id=?").bind(val, chatId).run();}
+else if (act === "m" && val !== void 0 && MORNING_OPTS.includes(Number(val))) {await env.DB.prepare("UPDATE subs SET mo=? WHERE chat_id=?").bind(Number(val), chatId).run();}
+else if (act === "e" && val !== void 0 && EVENING_OPTS.includes(Number(val))) {await env.DB.prepare("UPDATE subs SET eo=? WHERE chat_id=?").bind(Number(val), chatId).run();}
+const p = await getPrefs(env, chatId);let v;if (act === "c" && val === void 0) v = cityMenuView(p);else if ((act === "m" || act === "e") && val === void 0) v = timeMenuView(p, act);else v = settingsView(p);
+return editOrSend(env, msg, v.text, v.markup);}
+var normAr = (t) => String(t || "").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ئ/g, "ي").replace(/ؤ/g, "و").trim();
+var AR_CMDS = { stop: ["إيقاف"], times: ["مواقيت", "مواعيد"], quran: ["قرآن", "ورد"], test: ["تجربة", "اختبار"], settings: ["إعدادات"], top: ["ترتيب", "المتصدرين"], menu: ["قايمة", "قائمة", "منيو"], azkar: ["أذكار"], help: ["مساعدة", "تعليمات"], setpage: ["تحديد_صفحة"], quranstatus: ["حالة_القرآن"], skip: ["تخطي"], back: ["ارجاع_صفحة"], addzikr: ["إضافة_ذكر"], delzikr: ["حذف_ذكر"], cancel: ["إلغاء"], channels: ["القنوات"], addchannel: ["إضافة_قناة"], removechannel: ["حذف_قناة"] };
+var AR_ALIAS = {};for (const [en, list] of Object.entries(AR_CMDS)) for (const a of list) AR_ALIAS[normAr(a)] = en;
+var PLAIN_OK = new Set(["stop", "times", "quran", "test", "settings", "top", "menu", "azkar", "help", "addchannel", "removechannel"]);var OWNER_PLAIN = new Set(["setpage", "skip", "back", "addzikr", "delzikr", "channels", "quranstatus", "cancel"]);var GROUP_PLAIN = new Set(["times", "top", "menu"]);
+var entry_default = index_default;export default entry_default;
